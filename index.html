@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Idle RPG — Zones, DPS & Coffres</title>
+  <style>
+    :root {
+      --bg: #0f1218;
+      --panel: #171c26;
+      --panel-2: #1e2533;
+      --text: #e6ebf5;
+      --muted: #9aa6bc;
+      --accent: #58a6ff;
+      --boss: #f59e0b;
+      --chest: #34d399;
+      --border: #2b3548;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 24px 16px 48px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.5rem;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    button, select, input {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+    }
+
+    button {
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    button:hover {
+      border-color: var(--accent);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 820px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 1.05rem;
+      color: var(--accent);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .badge-boss {
+      background: rgba(245, 158, 11, 0.16);
+      color: var(--boss);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+
+    .badge-mob {
+      background: rgba(154, 166, 188, 0.14);
+      color: var(--muted);
+    }
+
+    .muted-hidden {
+      color: var(--muted);
+      font-style: italic;
+    }
+
+    .dps-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+    }
+
+    .dps-val {
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+    }
+
+    .chest-box {
+      background: var(--panel-2);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .chest-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .chest-title {
+      color: var(--chest);
+      font-weight: 700;
+    }
+
+    .loot-log {
+      list-style: none;
+      padding: 0;
+      margin: 8px 0 0;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .loot-log li {
+      padding: 4px 0;
+      border-bottom: 1px dashed var(--border);
+    }
+
+    .small {
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Zones (1/5 → 5/5), DPS & Coffres</h1>
+        <div class="small">Les noms des monstres de base sont masqués dans l'UI par défaut (données conservées en interne).</div>
+      </div>
+      <div class="controls">
+        <label class="small">
+          Zone :
+          <select id="zoneSelect"></select>
+        </label>
+        <button id="toggleNamesBtn" type="button">Afficher noms mobs : NON</button>
+        <button id="openChestBtn" type="button">Ouvrir un coffre</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <section class="card">
+        <h2>Progression des zones</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Zone</th>
+              <th>Étages</th>
+              <th>Monstre (UI)</th>
+              <th>Boss</th>
+            </tr>
+          </thead>
+          <tbody id="zonesBody"></tbody>
+        </table>
+      </section>
+
+      <div>
+        <section class="card" style="margin-bottom: 16px;">
+          <h2>Panneau DPS (sans noms de mobs)</h2>
+          <div id="dpsList"></div>
+          <div class="small">Astuce : renseigne ou ajuste les valeurs DPS dans le tableau <code>ZONES</code> du script.</div>
+        </section>
+
+        <section class="card">
+          <h2>Coffre de zone</h2>
+          <div class="chest-box">
+            <div class="chest-header">
+              <span class="chest-title" id="chestName">Coffre</span>
+              <span class="small" id="chestCount">Coffres ouverts : 0</span>
+            </div>
+            <div class="small" id="chestInfo">Sélectionne une zone et clique sur « Ouvrir un coffre ».</div>
+          </div>
+          <ul class="loot-log" id="lootLog"></ul>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Noms masqués uniquement dans l'interface (conservés dans les données internes)
+    const HIDDEN_MONSTER_NAMES = new Set([
+      "Gobelin",
+      "Squelette",
+      "Scorpion",
+      "Spectre",
+      "Diablotin"
+    ]);
+
+    const ZONES = [
+      {
+        id: 1,
+        name: "1. Plaine d'Émeraude",
+        floors: "1–10, 51–60…",
+        monster: "Gobelin",
+        boss: "Roi Gobelin",
+        mobDps: null,
+        bossDps: null,
+        chest: "Coffre d'Émeraude",
+        lootPool: ["Pièces d'or", "Potion mineure", "Fragment d'acier", "Anneau usé"]
+      },
+      {
+        id: 2,
+        name: "2. Crypte des Ossements",
+        floors: "11–20, 61–70…",
+        monster: "Squelette",
+        boss: "Roi Liche",
+        mobDps: null,
+        bossDps: null,
+        chest: "Coffre d'Os",
+        lootPool: ["Poussière d'os", "Éclat d'âme", "Fiole de mana", "Cape fanée"]
+      },
+      {
+        id: 3,
+        name: "3. Désert de Cendre",
+        floors: "21–30, 71–80…",
+        monster: "Scorpion",
+        boss: "Golem de Sable",
+        mobDps: null,
+        bossDps: null,
+        chest: "Coffre de Cendre",
+        lootPool: ["Verre brûlé", "Carapace", "Pierre de feu", "Gantelets de cuir"]
+      },
+      {
+        id: 4,
+        name: "4. Citadelle Givrée",
+        floors: "31–40, 81–90…",
+        monster: "Spectre",
+        boss: "Seigneur Givre",
+        mobDps: null,
+        bossDps: null,
+        chest: "Coffre de Givre",
+        lootPool: ["Cristal gelé", "Essence spectrale", "Élixir pur", "Heaume givré"]
+      },
+      {
+        id: 5,
+        name: "5. Abysse de Lave",
+        floors: "41–50, 91–100…",
+        monster: "Diablotin",
+        boss: "Archidémon",
+        mobDps: null,
+        bossDps: null,
+        chest: "Coffre Abyssal",
+        lootPool: ["Cœur de magma", "Lingot abyssal", "Gemme ardente", "Lame noire"]
+      }
+    ];
+
+    let showMobNamesInUI = false;
+    let selectedZoneId = 1;
+    let chestsOpened = 0;
+
+    const zoneSelect = document.getElementById("zoneSelect");
+    const zonesBody = document.getElementById("zonesBody");
+    const dpsList = document.getElementById("dpsList");
+    const toggleNamesBtn = document.getElementById("toggleNamesBtn");
+    const openChestBtn = document.getElementById("openChestBtn");
+    const chestNameEl = document.getElementById("chestName");
+    const chestCountEl = document.getElementById("chestCount");
+    const chestInfoEl = document.getElementById("chestInfo");
+    const lootLogEl = document.getElementById("lootLog");
+
+    function getDisplayMonsterName(name) {
+      if (showMobNamesInUI || !HIDDEN_MONSTER_NAMES.has(name)) {
+        return name;
+      }
+      return "—";
+    }
+
+    function formatDps(val) {
+      return val === null || val === undefined ? "À définir" : `${val} DPS`;
+    }
+
+    function renderSelect() {
+      zoneSelect.innerHTML = ZONES.map(z =>
+        `<option value="${z.id}" ${z.id === selectedZoneId ? "selected" : ""}>${z.name}</option>`
+      ).join("");
+    }
+
+    function renderZonesTable() {
+      zonesBody.innerHTML = ZONES.map(z => {
+        const displayMob = getDisplayMonsterName(z.monster);
+        const mobClass = displayMob === "—" ? "muted-hidden" : "";
+        return `
+          <tr>
+            <td><strong>${z.name}</strong></td>
+            <td class="small">${z.floors}</td>
+            <td><span class="badge badge-mob ${mobClass}">${displayMob}</span></td>
+            <td><span class="badge badge-boss">${z.boss}</span></td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderDpsPanel() {
+      const zone = ZONES.find(z => z.id === selectedZoneId) || ZONES[0];
+      const mobLabel = getDisplayMonsterName(zone.monster);
+
+      dpsList.innerHTML = `
+        <div class="dps-row">
+          <div>
+            <div><strong>${zone.name}</strong> — Monstre</div>
+            <div class="small">${mobLabel === "—" ? "Nom masqué dans l'UI" : mobLabel}</div>
+          </div>
+          <div class="dps-val">${formatDps(zone.mobDps)}</div>
+        </div>
+        <div class="dps-row">
+          <div>
+            <div><strong>${zone.boss}</strong></div>
+            <div class="small"><span class="badge badge-boss">Boss</span></div>
+          </div>
+          <div class="dps-val">${formatDps(zone.bossDps)}</div>
+        </div>
+      `;
+    }
+
+    function renderChestHeader() {
+      const zone = ZONES.find(z => z.id === selectedZoneId) || ZONES[0];
+      chestNameEl.textContent = zone.chest;
+      chestCountEl.textContent = `Coffres ouverts : ${chestsOpened}`;
+      chestInfoEl.textContent = `Butin possible (${zone.name}) : ${zone.lootPool.join(", ")}.`;
+    }
+
+    function openChest() {
+      const zone = ZONES.find(z => z.id === selectedZoneId) || ZONES[0];
+      const reward = zone.lootPool[Math.floor(Math.random() * zone.lootPool.length)];
+      chestsOpened += 1;
+      renderChestHeader();
+
+      const li = document.createElement("li");
+      li.textContent = `[${zone.chest}] +1 ${reward}`;
+      lootLogEl.prepend(li);
+    }
+
+    zoneSelect.addEventListener("change", (e) => {
+      selectedZoneId = Number(e.target.value);
+      renderDpsPanel();
+      renderChestHeader();
+    });
+
+    toggleNamesBtn.addEventListener("click", () => {
+      showMobNamesInUI = !showMobNamesInUI;
+      toggleNamesBtn.textContent = `Afficher noms mobs : ${showMobNamesInUI ? "OUI" : "NON"}`;
+      renderZonesTable();
+      renderDpsPanel();
+    });
+
+    openChestBtn.addEventListener("click", openChest);
+
+    renderSelect();
+    renderZonesTable();
+    renderDpsPanel();
+    renderChestHeader();
+  </script>
+</body>
+</html>

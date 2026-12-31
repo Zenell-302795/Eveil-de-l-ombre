@@ -1,0 +1,1794 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <meta name="theme-color" content="#0e162b" />
+  <title>Éveil des Ombres — Idle RPG</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icon-192.png" />
+  <style>
+    :root {
+      --bg:#080d1a; --panel:#10192e; --panel2:#0c1426; --gold:#e6c068; --gold-bright:#ffe08a; --gold-dark:#8a6420;
+      --text:#f3f6ff; --muted:#9eb0d6; --hp:#22c55e; --enemy:#ef4444; --astral:#c084fc; --key:#38bdf8;
+    }
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#080d1a;color:var(--text);display:flex;justify-content:center;min-height:100dvh;}
+    .app{width:100%;max-width:480px;min-height:100dvh;display:flex;flex-direction:column;background:#0b1224;border-left:2px solid var(--gold-dark);border-right:2px solid var(--gold-dark);}
+    header{background:linear-gradient(180deg,#1b2847,#0e162b);border-bottom:2px solid var(--gold-dark);padding:8px 8px 6px;}
+
+    .curr-strip{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;}
+    .curr-pill{background:rgba(8,13,26,.85);border:1px solid rgba(230,192,104,.4);border-radius:999px;padding:3px 2px;font-size:9.5px;font-weight:800;text-align:center;white-space:nowrap;}
+    .stage-banner{text-align:center;font-size:11px;font-weight:800;padding:5px;background:#0f172a;border-bottom:1px solid rgba(230,192,104,.25);}
+    .stage-banner.dungeon{background:linear-gradient(90deg,#2e1065,#4c1d95,#2e1065);color:#f3e8ff;border-bottom:1px solid #c084fc;}
+    .arena-frame{padding:8px 10px 6px;background:#0a0f1d;}
+    .bars-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:5px;}
+    .bar-wrap{font-size:10px;font-weight:800;}
+    .hp-track{height:15px;background:#1a1114;border:1.5px solid var(--gold);border-radius:5px;position:relative;overflow:hidden;margin-top:2px;}
+    .hp-fill{height:100%;transition:width .1s linear;}
+    .hp-label{position:absolute;inset:0;display:grid;place-items:center;font-size:9.5px;font-weight:900;text-shadow:0 1px 2px #000;}
+    .xp-track{height:8px;background:#0f172a;border:1px solid #38bdf8;border-radius:999px;position:relative;overflow:hidden;margin-top:3px;}
+    .xp-fill{height:100%;background:linear-gradient(90deg,#0ea5e9,#38bdf8,#7dd3fc);transition:width .18s ease;}
+    .boss-row{display:flex;align-items:center;gap:6px;}
+    .timer-badge{background:#1b1307;border:1.5px solid var(--gold);color:var(--gold-bright);border-radius:999px;padding:1px 6px;font-size:9.5px;font-weight:900;}
+    canvas#arena{width:100%;height:205px;display:block;border-radius:10px;border:1.5px solid rgba(230,192,104,.55);cursor:pointer;}
+    .skills-bar{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:6px;}
+    .skill-slot{background:#111c36;border:1.5px solid #3b82f6;border-radius:8px;padding:5px 6px 8px;font-size:9.5px;font-weight:800;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;}
+    .skill-slot.ready{border-color:#60a5fa;box-shadow:0 0 8px rgba(59,130,246,.45);}
+    .skill-slot > span{position:relative;z-index:2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .skill-cd-bar{position:absolute;left:0;bottom:0;height:4px;width:100%;background:linear-gradient(90deg,#2563eb,#38bdf8,#7dd3fc);transition:width .08s linear;z-index:1;opacity:.92;}
+    .skill-cd-overlay{position:absolute;left:0;top:0;bottom:0;background:rgba(8,13,26,.42);z-index:0;pointer-events:none;}
+    .hdr-top{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 0 6px;}
+    .banner-title{flex:1;text-align:center;font-weight:900;font-size:16px;color:var(--gold-bright);margin:0;padding:4px;border-radius:8px;background:#1b150b;border:1.5px solid var(--gold);}
+    .mute-btn{background:#1b2742;border:1.5px solid var(--gold);color:var(--gold-bright);border-radius:8px;padding:4px 8px;font-size:12px;font-weight:900;cursor:pointer;}
+    .update-banner{background:#172554;border-bottom:1px solid #60a5fa;color:#dbeafe;font-size:10.5px;font-weight:800;padding:5px 8px;display:flex;align-items:center;justify-content:space-between;gap:6px;}
+    .dev-warn{font-size:9.5px;color:#fbbf24;text-align:center;padding:2px 6px;background:rgba(120,53,15,.35);border-bottom:1px solid rgba(251,191,36,.25);}
+    .shake{animation:none;transform:none;}
+    textarea.save-box{width:100%;min-height:64px;background:#080d1a;color:#e2e8f0;border:1px solid rgba(230,192,104,.4);border-radius:6px;padding:6px;font-size:10px;font-family:monospace;margin-top:5px;}
+    .controls{display:flex;gap:6px;margin-top:6px;}
+    .mode-pill{flex:1;display:flex;background:#0d1426;border:1.5px solid var(--gold-dark);border-radius:999px;overflow:hidden;}
+    .mode-pill button{flex:1;border:none;background:transparent;color:var(--muted);font-size:10.5px;font-weight:800;padding:5px;cursor:pointer;}
+    .mode-pill button.active{background:#3b2b10;color:var(--gold-bright);}
+    .speed-btn{background:#1b2742;border:1.5px solid var(--gold);color:var(--gold-bright);border-radius:999px;padding:5px 10px;font-size:10.5px;font-weight:900;cursor:pointer;}
+    main{flex:1;padding:8px 10px 78px;overflow-y:auto;}
+    .panel{background:#10192e;border:1.5px solid var(--gold);border-radius:10px;padding:8px;margin-bottom:8px;}
+    .panel h2{margin:0 0 7px;font-size:12px;color:var(--gold-bright);text-transform:uppercase;display:flex;justify-content:space-between;align-items:center;}
+    .row{display:flex;justify-content:space-between;align-items:center;gap:6px;background:rgba(8,13,26,.72);border:1px solid rgba(230,192,104,.28);border-radius:8px;padding:6px 8px;margin-bottom:5px;font-size:11px;}
+    .slot-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px;}
+    .slot-card{background:#0b1326;border:1.5px solid rgba(230,192,104,.45);border-radius:8px;padding:6px;text-align:center;font-size:10px;}
+    .slot-card strong{display:block;color:var(--gold-bright);font-size:10.5px;margin:2px 0;}
+    .sub-tabs{display:flex;gap:5px;margin-bottom:7px;}
+    .sub-tabs button{flex:1;background:#0d1426;border:1px solid var(--gold-dark);color:var(--muted);border-radius:6px;padding:5px;font-size:10px;font-weight:800;cursor:pointer;}
+    .sub-tabs button.active{background:#3b2b10;color:var(--gold-bright);border-color:var(--gold);}
+    .btn{background:linear-gradient(180deg,#e5b85c,#9b6b1c);border:1px solid #ffe7a3;color:#160f04;border-radius:6px;padding:5px 8px;font-size:10px;font-weight:900;cursor:pointer;white-space:nowrap;}
+    .btn-sm{background:#1d2a48;border:1px solid var(--gold-dark);color:var(--gold-bright);border-radius:6px;padding:4px 7px;font-size:9.5px;font-weight:800;cursor:pointer;white-space:nowrap;}
+    .btn-red{background:#450a0a;border:1px solid #ef4444;color:#fecaca;border-radius:6px;padding:4px 7px;font-size:9.5px;font-weight:800;cursor:pointer;}
+    .r-common{color:#e2e8f0;} .r-rare{color:#38bdf8;} .r-epic{color:#c084fc;} .r-legend{color:#fbbf24;}
+    .toast{font-size:10.5px;color:#fde047;min-height:15px;margin-bottom:5px;font-weight:700;}
+    .progress-bar{height:6px;background:#1e293b;border-radius:999px;overflow:hidden;margin-top:3px;}
+    .progress-bar div{height:100%;background:linear-gradient(90deg,#f59e0b,#fde047);}
+    .event-bar{display:flex;align-items:center;justify-content:space-between;gap:6px;background:linear-gradient(90deg,#3b1d06,#78350f);border:1px solid #fbbf24;border-radius:8px;padding:5px 8px;margin-top:6px;font-size:10px;font-weight:800;color:#fef08a;}
+    .affix-tag{display:inline-block;font-size:9px;color:#67e8f9;background:rgba(14,116,144,.25);border:1px solid rgba(103,232,249,.35);border-radius:5px;padding:1px 5px;margin-top:2px;}
+    .cmp-tag{font-size:9px;color:#cbd5e1;margin-left:4px;}
+    .nav-dot{position:absolute;top:2px;right:6px;width:7px;height:7px;border-radius:999px;background:#fbbf24;box-shadow:0 0 6px #fbbf24;}
+    .journal-item{font-size:10px;padding:4px 6px;border-radius:6px;background:rgba(8,13,26,.65);border:1px solid rgba(230,192,104,.22);margin-bottom:4px;display:flex;justify-content:space-between;gap:6px;}
+    .set-badge{display:inline-block;padding:2px 6px;border-radius:999px;font-size:9.5px;font-weight:800;background:rgba(192,132,252,.18);border:1px solid rgba(192,132,252,.45);color:#f3e8ff;margin-bottom:5px;}
+    .filter-bar{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px;align-items:center;}
+    .filter-bar button{background:#0d1426;border:1px solid rgba(230,192,104,.35);color:var(--muted);border-radius:6px;padding:3px 6px;font-size:9px;font-weight:800;cursor:pointer;}
+    .filter-bar button.active{background:#3b2b10;color:var(--gold-bright);border-color:var(--gold);}
+    .stance-pill{display:flex;background:#0d1426;border:1.5px solid rgba(56,189,248,.45);border-radius:999px;overflow:hidden;}
+    .stance-pill button{border:none;background:transparent;color:var(--muted);font-size:9.5px;font-weight:800;padding:4px 8px;cursor:pointer;}
+    .stance-pill button.active{background:#172554;color:#7dd3fc;}
+    .save-meta{font-size:9.5px;color:var(--muted);margin-bottom:4px;}
+    .lock-btn{background:#111c36;border:1px solid rgba(230,192,104,.4);color:#fde047;border-radius:6px;padding:4px 6px;font-size:9.5px;font-weight:800;cursor:pointer;}
+    .lock-btn.locked{background:#3b2b10;border-color:#fbbf24;}
+    .preset-bar{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px;align-items:center;}
+    .horde-banner{display:flex;align-items:center;justify-content:space-between;gap:6px;background:linear-gradient(90deg,#4c0519,#881337);border:1px solid #fb7185;border-radius:8px;padding:5px 8px;margin-top:6px;font-size:10px;font-weight:800;color:#ffe4e6;}
+    .contract-box{background:rgba(8,13,26,.65);border:1px solid rgba(230,192,104,.35);border-radius:8px;padding:6px 8px;margin-bottom:6px;font-size:10.5px;}
+    .dps-pill{background:#0f172a;border:1px solid rgba(56,189,248,.45);color:#7dd3fc;border-radius:999px;padding:2px 7px;font-size:9.5px;font-weight:800;}
+    .biome-mod{font-size:10px;color:#fde68a;background:rgba(120,53,15,.35);border-bottom:1px solid rgba(251,191,36,.25);padding:2px 8px;text-align:center;font-weight:700;}
+    .hunt-banner{display:flex;align-items:center;justify-content:space-between;gap:6px;background:linear-gradient(90deg,#311042,#6b21a8);border:1px solid #e879f9;border-radius:8px;padding:5px 8px;margin-top:6px;font-size:10px;font-weight:800;color:#fae8ff;}
+    .pity-pill{background:#1f1608;border:1px solid rgba(251,191,36,.5);color:#fde047;border-radius:999px;padding:2px 7px;font-size:9.5px;font-weight:800;}
+    .vibe-line{font-size:10px;color:#cbd5e1;text-align:center;font-style:italic;margin-top:4px;min-height:14px;}
+    .flash-gold{animation:none !important;transform:none !important;box-shadow:none !important;}
+
+    .hidden{display:none;}
+    nav.bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;display:grid;grid-template-columns:repeat(8,1fr);background:#0d1528;border-top:2px solid var(--gold);z-index:20;}
+    nav.bottom-nav button{background:none;border:none;color:var(--muted);padding:7px 1px;font-size:7.5px;font-weight:800;cursor:pointer;}
+    nav.bottom-nav button.active{color:var(--gold-bright);}
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="update-banner hidden" id="pwa-update-banner">
+    <span>🔄 Mise à jour disponible</span>
+    <button class="btn" onclick="applyPwaUpdate()">Recharger</button>
+  </div>
+  <header>
+    <div class="hdr-top">
+      <h1 class="banner-title">Éveil des Ombres</h1>
+      <button class="mute-btn" id="btn-mute" onclick="toggleMute()" title="Son">🔊</button>
+    </div>
+    <div class="curr-strip">
+      <div class="curr-pill" title="Or">🪙 <span id="c-gold">0</span></div>
+      <div class="curr-pill" title="Reliques (Artefacts)">🏺 <span id="c-relic">0</span></div>
+      <div class="curr-pill" title="Fragments Astrals (Donjon)">🌌 <span id="c-astral">0</span></div>
+      <div class="curr-pill" title="Matériau Forge">🔨 <span id="c-mat">0</span></div>
+      <div class="curr-pill" title="Clés de Coffre (tous les 20 étages)">🔑 <span id="c-keys">0</span></div>
+      <div class="curr-pill" title="Gemmes">💎 <span id="c-gems">0</span></div>
+    </div>
+  </header>
+
+  <div class="stage-banner" id="stage-banner">PLAINE D'ÉMERAUDE • ÉTAPE 1 • VAGUE 1-1</div>
+  <div class="biome-mod" id="biome-mod">Effet de zone : +10% Or</div>
+  <div class="dev-warn hidden" id="dev-sprite-warn"></div>
+
+  <section class="arena-frame">
+    <div class="bars-grid">
+      <div class="bar-wrap">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span>🛡️ Héros • <strong style="color:#7dd3fc;">Nv.<span id="hero-lvl">1</span></strong></span>
+          <span style="font-size:8.5px;color:#7dd3fc;" id="hero-xp-text">0 / 100 XP</span>
+        </div>
+        <div class="hp-track"><div class="hp-fill" id="hero-hp-fill" style="width:100%;background:var(--hp)"></div><div class="hp-label" id="hero-hp-text">100 / 100</div></div>
+        <div class="xp-track"><div class="xp-fill" id="hero-xp-fill" style="width:0%"></div></div>
+      </div>
+      <div class="bar-wrap">
+        <div class="boss-row"><span id="enemy-name" style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">GOBELIN</span><span class="dps-pill" id="live-dps">DPS: 0</span><span class="pity-pill" id="pity-pill">Pitié Lég: 15</span><span class="timer-badge" id="boss-timer" style="display:none;">30.0s</span></div>
+        <div class="hp-track"><div class="hp-fill" id="enemy-hp-fill" style="width:100%;background:var(--enemy)"></div><div class="hp-label" id="enemy-hp-text">100 / 100</div></div>
+      </div>
+    </div>
+    <canvas id="arena"></canvas>
+    <div class="skills-bar" id="skills-bar"></div>
+    <div class="controls">
+      <div class="mode-pill">
+        <button id="btn-farm" onclick="setFarm(true)">🌾 FARM</button>
+        <button id="btn-prog" class="active" onclick="setFarm(false)">⚔️ PROG</button>
+      </div>
+      <div class="stance-pill">
+        <button id="btn-stance-burst" class="active" onclick="setStance('burst')">🔥 Burst</button>
+        <button id="btn-stance-surv" onclick="setStance('surv')">🛡️ Survie</button>
+      </div>
+      <button class="speed-btn" id="btn-speed" onclick="cycleSpeed()">⚡ x1.0</button>
+      <button class="mute-btn" id="btn-eco" onclick="toggleEcoMode()" title="Économie d'énergie">🔋</button>
+    </div>
+    <div class="horde-banner hidden" id="horde-banner">
+      <span id="horde-txt">🔥 Horde : 60s</span>
+      <button class="btn-red" onclick="stopHorde(false)">Arrêter</button>
+    </div>
+    <div class="hunt-banner hidden" id="hunt-banner">
+      <span id="hunt-txt">⚡ Faille : 30s • Bouclier 0</span>
+      <button class="btn-sm" onclick="stopHunt(false)">Fuir</button>
+    </div>
+    <div class="vibe-line" id="vibe-line">L'air est calme…</div>
+    <div class="event-bar hidden" id="event-bar">
+      <span id="event-text">✨ Événement éclair</span>
+      <button class="btn" id="event-btn" onclick="claimWorldEvent()">Réclamer</button>
+    </div>
+  </section>
+
+  <!-- 1. STATS & COMPÉTENCES AUTO + FICHE HÉROS -->
+  <main id="tab-combat">
+    <div class="sub-tabs">
+      <button class="active" id="combat-btn-main" onclick="setCombatSub('main')">⚔️ Améliorer</button>
+      <button id="combat-btn-sheet" onclick="setCombatSub('sheet')">📋 Fiche Héros</button>
+    </div>
+    <div id="combat-sub-main">
+      <div class="panel"><h2>Héros & Stats</h2><div id="stats-rows"></div></div>
+      <div class="panel"><h2>Compétences Magiques Auto</h2><div id="magic-skills-rows"></div></div>
+      <div class="panel">
+        <h2>Contrat, Horde & Défi Hebdo</h2>
+        <div class="contract-box" id="contract-box"></div>
+        <div class="contract-box" id="weekly-box"></div>
+        <div style="display:flex;gap:6px;align-items:center;justify-content:space-between;flex-wrap:wrap;">
+          <button class="btn" onclick="startHorde()">🔥 Lancer Horde</button>
+          <button class="btn" onclick="startHunt()">⚡ Chasse Faille (30s)</button>
+          <button class="btn-sm" onclick="cycleRetreatThreshold()">🛡️ Repli auto: <span id="retreat-val">25%</span></button>
+        </div>
+      </div>
+      <div class="panel"><h2>Quêtes Journalières</h2><div id="quests-rows"></div></div>
+    </div>
+    <div id="combat-sub-sheet" class="hidden">
+      <div class="panel">
+        <h2>Fiche du Héros — Statistiques Détaillées</h2>
+        <div id="hero-sheet-rows"></div>
+      </div>
+      <div class="panel">
+        <h2>Multiplicateurs & Probabilités</h2>
+        <div id="hero-sheet-probs"></div>
+      </div>
+      <div class="panel">
+        <h2>Succès Permanents</h2>
+        <div id="hero-sheet-ach"></div>
+      </div>
+      <div class="panel">
+        <h2>Records Personnels</h2>
+        <div id="hero-sheet-records"></div>
+      </div>
+      <div class="panel">
+        <h2>Journal (5 derniers événements)</h2>
+        <div id="hero-sheet-log"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- 2. ARBRE -->
+  <main id="tab-tree" class="hidden">
+    <div class="panel"><h2>Arbre de Compétences (<span id="skill-pts">0</span> pts)</h2><div id="tree-rows"></div></div>
+  </main>
+
+  <!-- 3. ÉQUIPEMENT + COLLECTION + FORGE/RECYCLAGE -->
+  <main id="tab-gear" class="hidden">
+    <div class="sub-tabs">
+      <button class="active" id="sub-btn-inv" onclick="setGearSub('inv')">🎒 Équipé & Sac</button>
+      <button id="sub-btn-col" onclick="setGearSub('col')">📚 Collection</button>
+      <button id="sub-btn-forge" onclick="setGearSub('forge')">🔨 Forge</button>
+    </div>
+    <div id="gear-sub-inv">
+      <div class="panel">
+        <h2>Équipement Actuel</h2>
+        <div id="set-bonus-banner" class="set-badge">Set actif : Aucun (2/3 ou 3/3 pièces)</div>
+        <div class="slot-grid" id="equipped-slots"></div>
+        <div class="preset-bar">
+          <button class="btn-sm" onclick="savePreset('farm')">💾 Preset Farm</button>
+          <button class="btn-sm" onclick="loadPreset('farm')">🌾 Charger Farm</button>
+          <button class="btn-sm" onclick="savePreset('boss')">💾 Preset Boss</button>
+          <button class="btn-sm" onclick="loadPreset('boss')">⚔️ Charger Boss</button>
+          <button class="btn" onclick="equipBestGear()">⚡ Meilleur</button>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:4px;flex-wrap:wrap;">
+          <span style="font-size:10.5px;color:var(--muted);">Auto-recyclage :</span>
+          <select id="auto-recycle-sel" onchange="setAutoRecycle(this.value)" style="background:#0d1426;color:#fde047;border:1px solid var(--gold-dark);border-radius:6px;font-size:9.5px;padding:3px;">
+            <option value="none">Désactivé</option>
+            <option value="common">Commun</option>
+            <option value="rare">≤ Rare</option>
+            <option value="epic">≤ Épique</option>
+          </select>
+          <button class="btn-red" onclick="recycleAllUnequipped()">♻️ Tout recycler</button>
+        </div>
+        <div class="filter-bar">
+          <button class="active" id="flt-all" onclick="setGearFilter('all')">Tous</button>
+          <button id="flt-up" onclick="setGearFilter('up')">⬆️ Améliorations</button>
+          <button id="flt-rarity" onclick="setGearFilter('rarity')">✨ Rareté</button>
+        </div>
+        <div id="gear-rows"></div>
+      </div>
+    </div>
+    <div id="gear-sub-col" class="hidden">
+      <div class="panel">
+        <h2>Collection (bonus dès 10 exemplaires)</h2>
+        <div id="collection-rows"></div>
+      </div>
+    </div>
+    <div id="gear-sub-forge" class="hidden">
+      <div class="panel">
+        <h2>Forge — Matériaux : <span id="forge-mat-count">0</span> 🔨</h2>
+        <p style="font-size:10.5px;color:var(--muted);margin:0 0 8px;">Recycle tes armes/armures/bagues pour fabriquer un nouvel objet avec rareté aléatoire.</p>
+        <div id="forge-rows"></div>
+        <div class="toast" id="forge-msg"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- 4. COMPAGNONS -->
+  <main id="tab-comp" class="hidden"><div class="panel"><h2>Compagnons</h2><div id="comp-rows"></div></div></main>
+
+  <!-- 5. ARTEFACTS (6 artefacts demandés) -->
+  <main id="tab-art" class="hidden">
+    <div class="panel">
+      <h2>Artefacts (🏺 <span id="art-relic">0</span> Reliques)</h2>
+      <div id="art-rows"></div>
+    </div>
+  </main>
+
+  <!-- 6. DONJON (VRAI COMBAT + BOUTIQUE ASTRALE) -->
+  <main id="tab-dungeon" class="hidden">
+    <div class="panel">
+      <h2>Donjon — Tour de l'Infini (Étage <span id="d-floor">1</span>)</h2>
+      <p style="font-size:11px;color:var(--muted);margin:0 0 8px;">Entre dans l'arène du Donjon pour affronter le Gros Boss. Gagne des Fragments Astrals (🌌) et des Gemmes (💎) si tu le bats avant la fin du chrono !</p>
+      <div class="row">
+        <div>
+          <strong>Gardien Étage <span id="d-floor2">1</span></strong><br>
+          <span style="color:var(--astral);">Récompense : +<span id="d-reward">15</span> 🌌 • +3 💎</span>
+        </div>
+        <button class="btn" id="btn-dungeon-enter" onclick="enterDungeon()">Entrer</button>
+      </div>
+      <div class="row hidden" id="dungeon-active-row">
+        <span style="color:#c084fc;font-weight:800;">⚔️ Combat en cours dans le Donjon…</span>
+        <button class="btn-red" onclick="exitDungeon(false)">Quitter</button>
+      </div>
+      <div class="row">
+        <div>
+          <strong>Ascension du Donjon</strong><br>
+          <span style="color:var(--muted);">Étage 5+ : +25% 🌌 permanent (Actuel : +<span id="d-asc-pct">0</span>%)</span>
+        </div>
+        <button class="btn-sm" onclick="ascendDungeon()">🌀 Ascender</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Boutique Astrale (🌌 <span id="d-astral">0</span>)</h2>
+      <div class="toast" id="dungeon-shop-msg"></div>
+      <div id="dungeon-shop-rows"></div>
+    </div>
+  </main>
+
+  <!-- 7. RENAISSANCE -->
+  <main id="tab-prestige" class="hidden">
+    <div class="panel">
+      <h2>Renaissance</h2>
+      <p style="font-size:11px;color:var(--muted);margin:0 0 8px;">
+        Gain estimé : <strong style="color:var(--gold-bright)">+<span id="p-relic-gain">0</span> 🏺 Reliques</strong><br>
+        Grâce à l'artefact <em>Ancre Temporelle</em>, tu reprendras à l'<strong>étape <span id="p-resume-stage">1</span></strong> au lieu de revenir étape 1 !
+      </p>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="btn" id="btn-prestige" onclick="doPrestige()">⭐ Renaître maintenant</button>
+        <button class="btn-sm" id="btn-overboss" onclick="toggleOverboss()">👑 Sur-Boss (x1.5 🏺)</button>
+      </div>
+      <div class="toast" id="prestige-msg" style="margin-top:6px;"></div>
+    </div>
+  </main>
+
+  <!-- 8. BOUTIQUE (COFFRES PAYÉS EN CLÉS 🔑 TOUS LES 20 ÉTAGES) -->
+  <main id="tab-shop" class="hidden">
+    <div class="panel">
+      <h2>Boutique — Coffres (🔑 <span id="s-keys">0</span> Clés)</h2>
+      <p style="font-size:10.5px;color:var(--muted);margin:0 0 8px;">Tu gagnes <strong>+1 Clé (🔑) tous les 20 étages</strong> (20, 40, 60…). Ouvre un coffre pour agrandir ta collection d'équipements !</p>
+      <div class="toast" id="shop-msg"></div>
+      <div id="shop-rows"></div>
+      <hr style="border:0;border-top:1px solid rgba(230,192,104,.25);margin:8px 0;">
+      <div class="row">
+        <div><strong>🎁 Connexion Quotidienne</strong><br><span style="color:var(--muted);" id="login-streak-txt">Jour 1/7</span></div>
+        <button class="btn" id="btn-claim-login" onclick="claimDailyLogin()">Réclamer</button>
+      </div>
+      <hr style="border:0;border-top:1px solid rgba(230,192,104,.25);margin:8px 0;">
+      <h2 style="margin-bottom:5px;">Sauvegarde JSON</h2>
+      <div class="save-meta" id="save-status-txt">Sauvegarde auto active</div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px;">
+        <button class="btn-sm" onclick="exportSaveJson()">📤 Exporter</button>
+        <button class="btn-sm" onclick="downloadSaveJson()">💾 Télécharger .json</button>
+        <button class="btn-sm" onclick="importSaveJson()">📥 Importer</button>
+        <button class="btn-sm" onclick="copyRunSummary()">📋 Résumé run</button>
+        <button class="btn-sm" onclick="shareRunNative()">📤 Partager</button>
+        <button class="btn-sm" onclick="inspectJsonPreview()">🔍 Aperçu JSON</button>
+        <button class="btn-red" id="btn-reset-save" onclick="resetSave()">Réinitialiser</button>
+      </div>
+      <textarea class="save-box" id="save-json-box" placeholder="Colle ici une sauvegarde JSON pour l'importer..."></textarea>
+    </div>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="active" data-tab="combat">⚔️ Stats</button>
+    <button data-tab="tree">🌿 Arbre</button>
+    <button data-tab="gear">🎒 Équip.</button>
+    <button data-tab="comp">🐉 Comp.</button>
+    <button data-tab="art">🏺 Art.</button>
+    <button data-tab="dungeon">🏰 Donj.</button>
+    <button data-tab="prestige">⭐ Ren.</button>
+    <button data-tab="shop">🛒 Shop</button>
+  </nav>
+</div>
+
+<script>
+const SAVE_KEY = "eveil_ombres_save_v3";
+let pendingSwWorker = null;
+function applyPwaUpdate(){
+  if (pendingSwWorker) pendingSwWorker.postMessage({type:"SKIP_WAITING"});
+  location.reload();
+}
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").then(reg => {
+      if (reg.waiting) { pendingSwWorker = reg.waiting; document.getElementById("pwa-update-banner").classList.remove("hidden"); }
+      reg.addEventListener("updatefound", () => {
+        const nw = reg.installing;
+        if (!nw) return;
+        nw.addEventListener("statechange", () => {
+          if (nw.state === "installed" && navigator.serviceWorker.controller) {
+            pendingSwWorker = nw;
+            document.getElementById("pwa-update-banner").classList.remove("hidden");
+          }
+        });
+      });
+    }).catch(() => {});
+  });
+}
+
+const ASSET_PATHS = {
+  bg:"./assets/bg_crypte.png", hero:"./assets/hero.png", spirit:"./assets/spirit.png",
+  mob_0:"./assets/mob_0.png", mob_1:"./assets/mob_1.png", mob_2:"./assets/mob_2.png", mob_3:"./assets/mob_3.png", mob_4:"./assets/mob_4.png",
+  boss_0:"./assets/boss_0.png", boss_1:"./assets/boss_1.png", boss_2:"./assets/boss_2.png", boss_3:"./assets/boss_3.png", boss_4:"./assets/boss_4.png"
+};
+const SPRITES = {}, MISSING_SPRITES = new Set();
+Object.entries(ASSET_PATHS).forEach(([k,u]) => {
+  const im = new Image();
+  im.onload = () => { SPRITES[k] = im; checkMissingSprites(); };
+  im.onerror = () => { MISSING_SPRITES.add(k); checkMissingSprites(); };
+  im.src = u;
+});
+function checkMissingSprites(){
+  const el = document.getElementById("dev-sprite-warn");
+  if (!el) return;
+  if (MISSING_SPRITES.size > 0){
+    el.textContent = "Sprites manquants (fallback actif) : " + [...MISSING_SPRITES].join(", ");
+    el.classList.remove("hidden");
+  } else el.classList.add("hidden");
+}
+
+const BIOMES = [
+  {name:"PLAINE D'ÉMERAUDE",race:"GOBELIN"},
+  {name:"CRYPTE DES OSSEMENTS",race:"ROI LICHE"},
+  {name:"DÉSERT DE CENDRE",race:"GOLEM"},
+  {name:"CITADELLE GIVRÉE",race:"SPECTRE"},
+  {name:"ABYSSE DE LAVE",race:"DÉMON"}
+];
+
+const RARITIES = [
+  {id:"common", name:"Commun", cls:"r-common", mult:1, mat:3, w:55},
+  {id:"rare", name:"Rare", cls:"r-rare", mult:1.8, mat:8, w:28},
+  {id:"epic", name:"Épique", cls:"r-epic", mult:3.2, mat:18, w:13},
+  {id:"legend", name:"Légendaire", cls:"r-legend", mult:5.5, mat:40, w:4}
+];
+
+function rollRarity(){
+  if ((S.pityLegend || 15) <= 1){
+    S.pityLegend = 15;
+    return RARITIES[3];
+  }
+  const r = Math.random() * 100;
+  let acc = 0;
+  for (const x of RARITIES){ acc += x.w; if (r <= acc){
+    if (x.id === "legend") S.pityLegend = 15;
+    else S.pityLegend = Math.max(1, (S.pityLegend || 15) - 1);
+    return x;
+  }}
+  S.pityLegend = Math.max(1, (S.pityLegend || 15) - 1);
+  return RARITIES[0];
+}
+function heroTitle(){
+  if (S.stage >= 50) return "Chasseur d'Étoiles";
+  if ((S.achievements?.legendCount||0) >= 5) return "Forge-Légendes";
+  if (S.dungeonFloor >= 5) return "Fléau de la Tour";
+  return "Éveillé des Ombres";
+}
+
+const defaultState = () => ({
+  gold:0, relic:0, astral:0, gems:0, materials:0, chestKeys:0, skillPts:0,
+  stage:1, wave:1, dungeonFloor:1, inDungeon:false, savedStage:1, savedWave:1,
+  farmMode:false, speedIdx:0,
+  heroLvl:1, heroXp:0, heroXpMax:100,
+  heroHp:100, enemyHp:100, enemyMaxHp:100, bossTimer:30,
+  nextItemId:1,
+  stats:{
+    atk:{label:"Attaque",ico:"⚔️",lvl:0,val:0,cost:10},
+    hp:{label:"PV Max",ico:"❤️",lvl:0,val:0,cost:10},
+    def:{label:"Défense",ico:"🛡️",lvl:0,val:0,cost:10},
+    spd:{label:"Vitesse",ico:"⚡",lvl:0,val:0,cost:10},
+    mag:{label:"Magie",ico:"🔮",lvl:0,val:0,cost:10}
+  },
+  magicSkills:[
+    {id:"fireball", name:"Boule de Feu", ico:"🔥", cd:6, timer:0, mult:2.4, lvl:1},
+    {id:"heal", name:"Soin Sacré", ico:"💚", cd:11, timer:0, healPct:0.35, lvl:1},
+    {id:"meteor", name:"Météore Astral", ico:"☄️", cd:15, timer:0, mult:4.5, lvl:1}
+  ],
+  tree:{ fury:0, iron:0, crit:0 },
+  equipped:{ weapon:null, armor:null, ring:null },
+  gear:[],
+  collection:{ weapon:0, armor:0, ring:0 },
+  companions:[
+    {id:"spirit",name:"Esprit Bleu",lvl:0,unlocked:false,dps:0},
+    {id:"wisp",name:"Feu Follet",lvl:0,unlocked:false,dps:0}
+  ],
+  artifacts:[
+    {id:"atk", name:"Lame d'Obsidienne", ico:"⚔️", desc:"+10 ATQ par niveau", lvl:0, cost:12},
+    {id:"mag", name:"Orbe d'Éther", ico:"🔮", desc:"+10 Magie par niveau", lvl:0, cost:12},
+    {id:"hp",  name:"Cœur de Titan", ico:"❤️", desc:"+45 PV Max par niveau", lvl:0, cost:12},
+    {id:"def", name:"Égide Ancienne", ico:"🛡️", desc:"+8 Défense par niveau", lvl:0, cost:12},
+    {id:"rel", name:"Calice de Renaissance", ico:"🏺", desc:"+20% Reliques / renaissance", lvl:0, cost:18},
+    {id:"skip",name:"Ancre Temporelle", ico:"⏳", desc:"Reprend +2 étages / nv (ex: 15 → 5)", lvl:0, cost:25}
+  ],
+  dungeonBuffs:{ atkPct:0, hpPct:0, dropBonus:0 },
+  muted:false,
+  lastSaveTs:Date.now(),
+  questDay: new Date().toISOString().slice(0,10),
+  quests:[
+    {id:"boss", label:"Vaincre 3 Boss", progress:0, target:3, rewardKey:1, rewardGems:0, claimed:false},
+    {id:"recycle", label:"Recycler 5 objets", progress:0, target:5, rewardKey:0, rewardGems:5, claimed:false},
+    {id:"dungeon", label:"Terminer 1 Donjon", progress:0, target:1, rewardKey:1, rewardGems:4, claimed:false}
+  ],
+  combo:0,
+  goldRushSec:0,
+  achievements:{ boss100:false, leg10:false, stage50:false, legendCount:0 },
+  journal:[],
+  stance:"burst",
+  dungeonAscensionPct:0,
+  loginStreak:0,
+  lastLoginDay:"",
+  lastSaveLabel:"Jamais",
+  ecoMode:false,
+  presets:{ farm:null, boss:null },
+  contract:{ kind:"elite", label:"Vaincre 2 Élites Astrals", progress:0, target:2, claimed:false },
+  weekly:{ label:"Recycler 30 objets", progress:0, target:30, rewardGems:20, claimed:false },
+  autoRecycle:"none",
+  retreatPct:0.25,
+  hordeKills:0,
+  pityLegend:15,
+  records:{ bestDps:0, bestCrit:0, maxDungeon:1 },
+  overbossArmed:false,
+  drainAura:0,
+  floats:[]
+});
+
+let S = loadState();
+function loadState(){
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return defaultState();
+    const base = defaultState();
+    const p = JSON.parse(raw);
+    return {
+      ...base, ...p, inDungeon:false,
+      stats:{...base.stats, ...(p.stats||{})},
+      tree:{...base.tree, ...(p.tree||{})},
+      equipped:{...base.equipped, ...(p.equipped||{})},
+      collection:{...base.collection, ...(p.collection||{})},
+      dungeonBuffs:{...base.dungeonBuffs, ...(p.dungeonBuffs||{})},
+      magicSkills: Array.isArray(p.magicSkills) ? p.magicSkills : base.magicSkills,
+      artifacts: Array.isArray(p.artifacts) && p.artifacts.length === 6 ? p.artifacts : base.artifacts,
+      companions: Array.isArray(p.companions) ? p.companions : base.companions,
+      gear: Array.isArray(p.gear) ? p.gear : [],
+      combo: p.combo || 0,
+      goldRushSec: 0,
+      achievements:{ boss100:false, leg10:false, stage50:false, legendCount:0, ...(p.achievements||{}) },
+      journal: Array.isArray(p.journal) ? p.journal.slice(0,5) : [],
+      stance: p.stance === "surv" ? "surv" : "burst",
+      dungeonAscensionPct: p.dungeonAscensionPct || 0,
+      loginStreak: p.loginStreak || 0,
+      lastLoginDay: p.lastLoginDay || "",
+      lastSaveLabel: p.lastSaveLabel || "Récent",
+      ecoMode: !!p.ecoMode,
+      presets:{ farm:p.presets?.farm||null, boss:p.presets?.boss||null },
+      contract:{ kind:"elite", label:"Vaincre 2 Élites Astrals", progress:0, target:2, claimed:false, ...(p.contract||{}) },
+      weekly:{ label:"Recycler 30 objets", progress:0, target:30, rewardGems:20, claimed:false, ...(p.weekly||{}) },
+      autoRecycle: p.autoRecycle || "none",
+      retreatPct: typeof p.retreatPct === "number" ? p.retreatPct : 0.25,
+      hordeKills: p.hordeKills || 0,
+      pityLegend: typeof p.pityLegend === "number" ? p.pityLegend : 15,
+      records:{ bestDps:p.records?.bestDps||0, bestCrit:p.records?.bestCrit||0, maxDungeon:p.records?.maxDungeon||1 },
+      overbossArmed: !!p.overbossArmed,
+      drainAura: 0,
+      floats: []
+    };
+  } catch { return defaultState(); }
+}
+function saveState(){
+  S.lastSaveTs = Date.now();
+  S.lastSaveLabel = new Date().toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"});
+  localStorage.setItem(SAVE_KEY, JSON.stringify({...S, inDungeon:false, floats:[]}));
+  const el = document.getElementById("save-status-txt");
+  if (el) el.textContent = "Dernière sauvegarde : " + S.lastSaveLabel;
+}
+function exportSaveJson(){
+  const box = document.getElementById("save-json-box");
+  box.value = JSON.stringify({...S, inDungeon:false, floats:[]});
+  box.select();
+  showToast("shop-msg", "Sauvegarde JSON copiée dans la zone ci-dessous.");
+}
+function downloadSaveJson(){
+  const blob = new Blob([JSON.stringify({...S, inDungeon:false, floats:[]}, null, 2)], {type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "eveil-des-ombres-save.json";
+  a.click();
+}
+function importSaveJson(){
+  try {
+    const raw = document.getElementById("save-json-box").value.trim();
+    const p = JSON.parse(raw);
+    localStorage.setItem(SAVE_KEY + "_backup", localStorage.getItem(SAVE_KEY) || "");
+    localStorage.setItem(SAVE_KEY, JSON.stringify(p));
+    S = loadState();
+    renderAll();
+    showToast("shop-msg", "Sauvegarde JSON importée !");
+  } catch {
+    showToast("shop-msg", "JSON invalide.");
+  }
+}
+let resetArmed = false, prestigeArmed = false;
+function resetSave(){
+  if (!resetArmed){ resetArmed = true; showToast("shop-msg","Clique encore sur Réinitialiser pour confirmer."); setTimeout(()=>resetArmed=false,4000); return; }
+  resetArmed = false; localStorage.removeItem(SAVE_KEY); S = defaultState(); renderAll(); saveState();
+}
+
+let audioCtx = null;
+function playTone(freq, dur, type="sine", gainVal=0.06){
+  if (S.muted) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = type; osc.frequency.value = freq;
+    g.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    osc.connect(g); g.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + dur);
+  } catch {}
+}
+function toggleMute(){
+  S.muted = !S.muted;
+  document.getElementById("btn-mute").textContent = S.muted ? "🔇" : "🔊";
+document.getElementById("btn-eco")?.classList.toggle("active", !!S.ecoMode);
+  saveState();
+}
+
+function ensureDailyQuests(){
+  const today = new Date().toISOString().slice(0,10);
+  if (S.questDay !== today){
+    S.questDay = today;
+    S.quests = defaultState().quests;
+  }
+}
+function progressQuest(id, amt=1){
+  ensureDailyQuests();
+  const c = S.contract || { label:"Vaincre 2 Élites Astrals", progress:0, target:2, claimed:false };
+  const cDone = c.progress >= c.target;
+  document.getElementById("contract-box").innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+    <div><strong>🎯 ${c.label}</strong> (${c.progress}/${c.target})<br><span style="color:var(--muted);">Prime : +1 🔑 +5 💎</span></div>
+    ${c.claimed ? '<span style="color:#94a3b8;font-size:10px;">Récupéré</span>' : `<button class="btn" ${cDone?'':'disabled style="opacity:.45"'} onclick="claimContract()">Valider</button>`}
+  </div>`;
+  const wk = S.weekly || { label:"Recycler 30 objets", progress:0, target:30, rewardGems:20, claimed:false };
+  const wkDone = wk.progress >= wk.target;
+  document.getElementById("weekly-box").innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+    <div><strong>📅 ${wk.label}</strong> (${wk.progress}/${wk.target})<br><span style="color:var(--muted);">Défi : +${wk.rewardGems} 💎 +1 🔑</span></div>
+    ${wk.claimed ? '<span style="color:#94a3b8;font-size:10px;">Récupéré</span>' : `<button class="btn" ${wkDone?'':'disabled style="opacity:.45"'} onclick="claimWeekly()">Valider</button>`}
+  </div>`;
+  const rv = document.getElementById("retreat-val"); if (rv) rv.textContent = S.retreatPct ? Math.round(S.retreatPct*100)+"%" : "OFF";
+  const arSel = document.getElementById("auto-recycle-sel"); if (arSel) arSel.value = S.autoRecycle || "none";
+  const q = S.quests.find(x => x.id === id);
+  if (q && !q.claimed) q.progress = Math.min(q.target, q.progress + amt);
+}
+function claimQuest(i){
+  const q = S.quests[i];
+  if (!q || q.claimed || q.progress < q.target) return;
+  q.claimed = true;
+  S.chestKeys += q.rewardKey || 0;
+  S.gems += q.rewardGems || 0;
+  playTone(720, 0.18, "triangle", 0.08);
+  renderAll(); saveState();
+}
+
+function applyOfflineGains(){
+  const now = Date.now();
+  const elapsedSec = Math.max(0, Math.min(8*3600, (now - (S.lastSaveTs || now)) / 1000));
+  if (elapsedSec < 60) return;
+  const mins = Math.floor(elapsedSec / 60);
+  const goldGain = Math.round(mins * 12 * Math.max(1, S.stage * 0.6));
+  const xpGain = Math.round(mins * 8 * Math.max(1, S.stage * 0.4));
+  const matGain = Math.floor(mins / 20);
+  S.gold += goldGain;
+  S.materials += matGain;
+  gainXp(xpGain);
+  S.floats.push({txt:`AFK ${mins}m: +${goldGain}🪙`, color:"#fde047", x:.5, y:.22, life:1.8});
+}
+
+function triggerShake(){
+  // Screen shake disabled to keep HUD text crisp
+}
+
+function pushJournal(tag, msg){
+  const time = new Date().toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"});
+  S.journal = [{time, tag, msg}, ...(S.journal||[])].slice(0,5);
+}
+
+let activeEvent = null, eventCooldown = 45;
+function rollWorldEvent(){
+  const pool = [
+    { kind:"goldrush", label:"🪙 Ruée d'Or (x2 Or 30s)", btn:"Activer", action:()=>{ S.goldRushSec = 30; pushJournal("Événement","Ruée d'Or x2 activée"); } },
+    { kind:"matkey", label:"🔨 Échange 20 🔨 → +1 🔑", btn:"Échanger", action:()=>{
+      if (S.materials < 20){ showToast("shop-msg","Besoin de 20 🔨"); return; }
+      S.materials -= 20; S.chestKeys += 1; pushJournal("Événement","+1 🔑 contre 20 🔨");
+    }},
+    { kind:"gems", label:"💎 Coffre Éclair (+4 💎)", btn:"Ouvrir", action:()=>{ S.gems += 4; pushJournal("Événement","+4 💎 trouvés"); } }
+  ];
+  activeEvent = { ...pool[Math.floor(Math.random()*pool.length)], ttl: 20 };
+  renderEventBar();
+}
+function claimWorldEvent(){
+  if (!activeEvent) return;
+  activeEvent.action();
+  activeEvent = null;
+  eventCooldown = 60;
+  renderEventBar();
+  renderAll(); saveState();
+}
+function renderEventBar(){
+  const bar = document.getElementById("event-bar");
+  if (!bar) return;
+  if (!activeEvent){ bar.classList.add("hidden"); return; }
+  bar.classList.remove("hidden");
+  document.getElementById("event-text").textContent = `${activeEvent.label} (${Math.ceil(activeEvent.ttl)}s)`;
+  document.getElementById("event-btn").textContent = activeEvent.btn;
+}
+
+function checkAchievements(){
+  const a = S.achievements;
+  const bosses = (S.stage - 1) * 0 + (S.relic > 0 ? Math.floor(S.relic/8) : 0);
+  if (!a.boss100 && bosses >= 100){ a.boss100 = true; S.gems += 15; pushJournal("Succès","100 Boss vaincus (+15 💎)"); }
+  if (!a.leg10 && (a.legendCount||0) >= 10){ a.leg10 = true; S.chestKeys += 2; pushJournal("Succès","10 Légendaires (+2 🔑)"); }
+  if (!a.stage50 && S.stage >= 50){ a.stage50 = true; S.relic += 50; pushJournal("Succès","Étape 50 atteinte (+50 🏺)"); }
+}
+const achBonusMult = () => 1 + (S.achievements.boss100?0.05:0) + (S.achievements.leg10?0.05:0) + (S.achievements.stage50?0.08:0);
+const comboGoldMult = () => (1 + Math.min(0.5, (S.combo||0)*0.02)) * (S.goldRushSec > 0 ? 2 : 1);
+
+function sumAffix(key){
+  let v = 0;
+  for (const k of ["weapon","armor","ring"]){
+    const it = S.equipped[k];
+    if (it && it.affix && it.affix.key === key) v += it.affix.val;
+  }
+  return v;
+}
+
+let gearFilter = "all";
+function setGearFilter(f){
+  gearFilter = f;
+  ["all","up","rarity"].forEach(k => document.getElementById("flt-"+k)?.classList.toggle("active", k===f));
+  renderAll();
+}
+function setStance(st){
+  S.stance = st;
+  document.getElementById("btn-stance-burst")?.classList.toggle("active", st==="burst");
+  document.getElementById("btn-stance-surv")?.classList.toggle("active", st==="surv");
+  saveState();
+}
+function getSetInfo(){
+  const counts = {};
+  for (const k of ["weapon","armor","ring"]){
+    const base = S.equipped[k]?.baseName;
+    if (base) counts[base] = (counts[base]||0) + 1;
+  }
+  let best = { name:"Aucun", count:0 };
+  for (const [name, count] of Object.entries(counts)){
+    if (count > best.count) best = { name, count };
+  }
+  return best;
+}
+function reforgeEquipped(slot){
+  const it = S.equipped[slot];
+  if (!it){ showToast("forge-msg","Aucun objet équipé dans ce slot."); return; }
+  if (S.gems < 3){ showToast("forge-msg","Besoin de 3 💎 pour reforger l'affixe."); return; }
+  S.gems -= 3;
+  const affixes = [
+    {key:"crit", label:"+Crit", val: it.rarity==="legend"?7:(it.rarity==="epic"?5:3)},
+    {key:"cdmg", label:"+DC%", val: it.rarity==="legend"?28:(it.rarity==="epic"?18:10)},
+    {key:"gold", label:"+Or%", val: it.rarity==="legend"?24:(it.rarity==="epic"?14:8)},
+    {key:"leech", label:"Vol de vie PV", val: it.rarity==="legend"?22:(it.rarity==="epic"?12:6)}
+  ];
+  it.affix = affixes[Math.floor(Math.random()*affixes.length)];
+  pushJournal("Reforge", `${it.name} → ${it.affix.label} +${it.affix.val}`);
+  showToast("forge-msg", `Reforgé : ${it.affix.label} +${it.affix.val}`);
+  renderAll(); saveState();
+}
+function ascendDungeon(){
+  if (S.dungeonFloor < 5){ showToast("dungeon-shop-msg","Atteins l'étage 5 pour ascender."); return; }
+  S.dungeonFloor = 1;
+  S.dungeonAscensionPct = (S.dungeonAscensionPct || 0) + 25;
+  pushJournal("Ascension", `Donjon +${S.dungeonAscensionPct}% 🌌`);
+  showToast("dungeon-shop-msg", `Ascension réussie ! Bonus total : +${S.dungeonAscensionPct}% 🌌`);
+  renderAll(); saveState();
+}
+function claimDailyLogin(){
+  const today = new Date().toISOString().slice(0,10);
+  if (S.lastLoginDay === today){ showToast("shop-msg","Déjà réclamé aujourd'hui."); return; }
+  S.lastLoginDay = today;
+  S.loginStreak = (S.loginStreak % 7) + 1;
+  const gems = 3 + S.loginStreak;
+  S.gems += gems;
+  if (S.loginStreak === 7) S.chestKeys += 1;
+  pushJournal("Connexion", `Jour ${S.loginStreak}/7 (+${gems} 💎)`);
+  showToast("shop-msg", `Jour ${S.loginStreak}/7 : +${gems} 💎${S.loginStreak===7?" + 1 🔑":""}`);
+  renderAll(); saveState();
+}
+function copyRunSummary(){
+  const txt = `Éveil des Ombres — Ét.${S.stage} | Nv.${S.heroLvl} | ATQ ${fmt(heroAtk())} | Donjon Ét.${S.dungeonFloor} (+${S.dungeonAscensionPct||0}% 🌌) | Combo ${S.combo||0}`;
+  const box = document.getElementById("save-json-box");
+  box.value = txt;
+  box.select();
+  navigator.clipboard?.writeText(txt).catch(()=>{});
+  showToast("shop-msg", "Résumé de run copié !");
+}
+
+let huntActive = false, huntSec = 0, huntShield = 0, chainLightningVfx = [];
+function startHunt(){
+  if (huntActive || S.inDungeon) return;
+  huntActive = true; huntSec = 30;
+  huntShield = Math.max(60, Math.round(heroAtk() * 14));
+  document.getElementById("hunt-banner")?.classList.remove("hidden");
+  pushJournal("Faille", "Chasse éclair (30s)");
+}
+function stopHunt(won){
+  huntActive = false; huntSec = 0; huntShield = 0;
+  document.getElementById("hunt-banner")?.classList.add("hidden");
+  if (won){
+    S.astral += 20; S.pityLegend = 1;
+    const item = createItem("weapon", S.stage + 3);
+    S.gear.push(item);
+    pushJournal("Faille", `Victoire ! +20 🌌 & ${item.name}`);
+    showToast("shop-msg", `Faille brisée : +20 🌌 & Légendaire garanti !`);
+  } else {
+    showToast("shop-msg", "La Faille s'est refermée.");
+  }
+  renderAll(); saveState();
+}
+function toggleOverboss(){
+  S.overbossArmed = !S.overbossArmed;
+  showToast("prestige-msg", S.overbossArmed ? "👑 Sur-Boss armé : prochain Boss de renaissance = x1.5 🏺 !" : "Sur-Boss désarmé.");
+  renderAll(); saveState();
+}
+
+let hordeSec = 0, hordeActive = false, dpsWindowDmg = 0, dpsWindowSec = 0;
+const BIOME_MODS = [
+  { text:"Plaine : +10% Or", gold:1.10, mag:1, def:1 },
+  { text:"Crypte : +10% Magie", gold:1, mag:1.10, def:1 },
+  { text:"Désert : +12% Or", gold:1.12, mag:1, def:1 },
+  { text:"Citadelle : -15% dégâts subis", gold:1, mag:1, def:1.15 },
+  { text:"Abysse : +12% Magie & Or", gold:1.12, mag:1.12, def:1 }
+];
+const currentBiomeMod = () => BIOME_MODS[(S.stage - 1) % BIOMES.length] || BIOME_MODS[0];
+function setAutoRecycle(val){ S.autoRecycle = val; saveState(); }
+function cycleRetreatThreshold(){
+  const steps = [0, 0.25, 0.5];
+  const idx = steps.indexOf(S.retreatPct);
+  S.retreatPct = steps[(idx + 1) % steps.length];
+  renderAll(); saveState();
+}
+function toggleEcoMode(){
+  S.ecoMode = !S.ecoMode;
+  document.getElementById("btn-eco")?.classList.toggle("active", S.ecoMode);
+  saveState();
+}
+function toggleLockGear(id){
+  const it = S.gear.find(x=>x.id===id);
+  if (!it) return;
+  it.locked = !it.locked;
+  renderAll(); saveState();
+}
+function gearScore(g){
+  const base = (g.atk||0) + (g.mag||0) + (g.hp||0)*0.25 + (g.def||0)*0.8;
+  return base + (g.affix ? g.affix.val * 4 : 0);
+}
+function equipBestGear(){
+  let changed = 0;
+  for (const type of ["weapon","armor","ring"]){
+    const candidates = S.gear.filter(g=>g.type===type);
+    if (!candidates.length) continue;
+    candidates.sort((a,b)=>gearScore(b)-gearScore(a));
+    const best = candidates[0];
+    const cur = S.equipped[type];
+    if (!cur || gearScore(best) > gearScore(cur)){ equipItem(best.id); changed++; }
+  }
+  showToast("forge-msg", changed ? `${changed} pièce(s) optimisée(s) !` : "Déjà optimal.");
+}
+function savePreset(slot){
+  S.presets[slot] = { stance: S.stance, equippedIds: { weapon:S.equipped.weapon?.id||null, armor:S.equipped.armor?.id||null, ring:S.equipped.ring?.id||null } };
+  pushJournal("Preset", `Sauvé (${slot})`);
+  showToast("forge-msg", `Preset ${slot.toUpperCase()} enregistré.`); saveState();
+}
+function loadPreset(slot){
+  const pr = S.presets[slot];
+  if (!pr){ showToast("forge-msg", `Aucun preset ${slot.toUpperCase()}.`); return; }
+  setStance(pr.stance || "burst");
+  for (const type of ["weapon","armor","ring"]){
+    const targetId = pr.equippedIds?.[type];
+    if (targetId && S.equipped[type]?.id !== targetId) equipItem(targetId);
+  }
+  showToast("forge-msg", `Preset ${slot.toUpperCase()} chargé.`);
+}
+function startHorde(){
+  if (hordeActive) return;
+  hordeActive = true; hordeSec = 60; S.hordeKills = 0;
+  document.getElementById("horde-banner")?.classList.remove("hidden");
+  pushJournal("Horde", "Début Horde 60s");
+}
+function stopHorde(completed){
+  hordeActive = false; hordeSec = 0;
+  document.getElementById("horde-banner")?.classList.add("hidden");
+  if (completed && S.hordeKills >= 8){
+    S.materials += 15; S.chestKeys += 1;
+    pushJournal("Horde", `Victoire (${S.hordeKills}) +15🔨 +1🔑`);
+    showToast("shop-msg", `Horde terminée : +15 🔨 et +1 🔑 !`);
+  } else showToast("shop-msg", `Horde arrêtée (${S.hordeKills} kills).`);
+  renderAll(); saveState();
+}
+function claimContract(){
+  const c = S.contract;
+  if (!c || c.claimed || c.progress < c.target) return;
+  c.claimed = true; S.chestKeys += 1; S.gems += 5;
+  pushJournal("Contrat", "Prime validée (+1🔑 +5💎)");
+  renderAll(); saveState();
+}
+function claimWeekly(){
+  const w = S.weekly;
+  if (!w || w.claimed || w.progress < w.target) return;
+  w.claimed = true; S.gems += w.rewardGems || 20; S.chestKeys += 1;
+  pushJournal("Hebdo", "Défi validé (+20💎 +1🔑)");
+  renderAll(); saveState();
+}
+function shareRunNative(){
+  const txt = `Éveil des Ombres — Ét.${S.stage} | Nv.${S.heroLvl} | ATQ ${fmt(heroAtk())} | Donjon Ét.${S.dungeonFloor} (+${S.dungeonAscensionPct||0}% 🌌)`;
+  if (navigator.share) navigator.share({ title:"Éveil des Ombres", text:txt }).catch(()=>copyRunSummary());
+  else copyRunSummary();
+}
+function inspectJsonPreview(){
+  const raw = document.getElementById("save-json-box").value.trim();
+  if (!raw){ showToast("shop-msg","Colle un JSON pour l'inspecter."); return; }
+  try {
+    const p = JSON.parse(raw);
+    showToast("shop-msg", `Aperçu : Ét.${p.stage||1} • Nv.${p.heroLvl||1} • 🏺${p.relic||0} • 🔑${p.chestKeys||0}`);
+  } catch { showToast("shop-msg", "JSON invalide."); }
+}
+
+const SPEEDS = [1,1.5,2];
+const fmt = n => n>=1e6?(n/1e6).toFixed(2)+"M":n>=1e3?(n/1e3).toFixed(1)+"K":Math.floor(n);
+
+// Bonus de collection : +15% par palier de 10 exemplaires
+const colMult = type => 1 + Math.floor((S.collection[type]||0) / 10) * 0.15;
+const compSynergyMult = () => (S.companions[0]?.unlocked && S.companions[1]?.unlocked) ? 1.12 : 1;
+const critChanceAuto = () => Math.min(0.85, 0.10 + S.tree.crit * 0.05);
+const critChanceClick = () => Math.min(0.85, 0.12 + S.tree.crit * 0.05);
+const critDmgMult = () => 1.75 + S.tree.crit * 0.15 + sumAffix('cdmg')/100;
+const atkSpeedRate = () => 0.72 + S.stats.spd.val * 0.05;
+
+const heroAtk = () => {
+  const eq = S.equipped.weapon ? S.equipped.weapon.atk : 0;
+  const art = (S.artifacts[0].lvl * 10);
+  const base = 7 + (S.heroLvl-1)*2.5 + S.stats.atk.val + S.tree.fury*8 + eq + art;
+  const setB = getSetInfo(); const setM = setB.count >= 3 ? 1.15 : (setB.count >= 2 ? 1.07 : 1); const stM = S.stance === 'burst' ? 1.12 : 0.95;
+  return Math.round(base * colMult("weapon") * compSynergyMult() * achBonusMult() * setM * stM * (1 + S.dungeonBuffs.atkPct/100));
+};
+const heroMaxHp = () => {
+  const eq = S.equipped.armor ? S.equipped.armor.hp : 0;
+  const art = (S.artifacts[2].lvl * 45);
+  const base = 100 + (S.heroLvl-1)*15 + S.stats.hp.val + S.tree.iron*30 + eq + art;
+  return Math.round(base * colMult("armor") * (1 + S.dungeonBuffs.hpPct/100));
+};
+const heroDef = () => {
+  const eq = S.equipped.armor ? S.equipped.armor.def : 0;
+  const art = (S.artifacts[3].lvl * 8);
+  return Math.round(((S.heroLvl-1)*1 + S.stats.def.val + eq + art) * colMult("armor"));
+};
+const heroMag = () => {
+  const eq = S.equipped.ring ? S.equipped.ring.mag : 0;
+  const art = (S.artifacts[1].lvl * 10);
+  const setB = getSetInfo(); const magM = setB.count >= 2 ? 1.10 : 1;
+  return Math.round((10 + (S.heroLvl-1)*2 + S.stats.mag.val + eq + art) * colMult("ring") * compSynergyMult() * magM * currentBiomeMod().mag);
+};
+
+function createItem(type, stagePower){
+  const rar = rollRarity();
+  const names = {
+    weapon: ["Épée du Crépuscule","Lame d'Ombre","Glaive Runique","Sabre Royal"],
+    armor:  ["Armure de Garde","Cuirasse de Fer","Plastron Spectral","Égide Dorée"],
+    ring:   ["Bague de Quartz","Anneau Astral","Sceau de Magie","Chevalière d'Éther"]
+  };
+  const label = names[type][Math.floor(Math.random()*names[type].length)];
+  const item = { baseName: label,
+    id: S.nextItemId++,
+    type,
+    name: `${label} (${rar.name})`,
+    rarity: rar.id,
+    rarityName: rar.name,
+    rarityCls: rar.cls,
+    matValue: rar.mat,
+    atk:0, def:0, hp:0, mag:0
+  };
+  const scale = Math.max(1, stagePower);
+  if (type === "weapon") item.atk = Math.round((6 + scale*3.2) * rar.mult);
+  if (type === "armor")  { item.def = Math.round((4 + scale*2) * rar.mult); item.hp = Math.round((25 + scale*14) * rar.mult); }
+  if (type === "ring")   item.mag = Math.round((8 + scale*3.5) * rar.mult);
+
+  // Augmente le compteur de collection automatiquement !
+  const affixes = [
+    {key:"crit", label:"+Crit", val: rar.id==="legend"?6:(rar.id==="epic"?4:2)},
+    {key:"cdmg", label:"+DC%", val: rar.id==="legend"?25:(rar.id==="epic"?15:8)},
+    {key:"gold", label:"+Or%", val: rar.id==="legend"?20:(rar.id==="epic"?12:6)},
+    {key:"leech", label:"Vol de vie PV", val: rar.id==="legend"?18:(rar.id==="epic"?10:5)}
+  ];
+  item.affix = affixes[Math.floor(Math.random()*affixes.length)];
+  if (rar.id === "legend"){
+    S.achievements.legendCount = (S.achievements.legendCount||0) + 1;
+    pushJournal("Loot", item.name);
+    if (navigator.vibrate) navigator.vibrate([40,30,60]);
+    playTone(880, 0.25, 'triangle', 0.08);
+  }
+  S.collection[type] = (S.collection[type] || 0) + 1;
+  return item;
+}
+
+function addRandomGear(sourceLabel){
+  const types = ["weapon","armor","ring"];
+  const t = types[Math.floor(Math.random()*types.length)];
+  const item = createItem(t, S.stage);
+  const rank = {common:1,rare:2,epic:3,legend:4};
+  const cap = {common:1,rare:2,epic:3}[S.autoRecycle] || 0;
+  if (cap && (rank[item.rarity]||0) <= cap){ S.materials += item.matValue; S.floats.push({txt:`♻️ +${item.matValue}🔨`, color:'#67e8f9', x:.5, y:.25, life:1.1}); return; }
+  S.gear.push(item);
+  S.floats.push({txt:`+${item.rarityName} ${t==='weapon'?'⚔️':t==='armor'?'🛡️':'💍'}`, color:"#fde047", x:.5, y:.25, life:1.2});
+  if (sourceLabel) showToast("forge-msg", `${sourceLabel} : ${item.name} obtenu !`);
+}
+
+function showToast(id, txt){ const el=document.getElementById(id); if(el) el.textContent=txt; }
+
+function equipItem(id){
+  const idx = S.gear.findIndex(x=>x.id===id);
+  if (idx===-1) return;
+  const item = S.gear[idx];
+  const prev = S.equipped[item.type];
+  S.equipped[item.type] = item;
+  S.gear.splice(idx, 1);
+  if (prev) S.gear.push(prev);
+  S.heroHp = Math.min(heroMaxHp(), Math.max(S.heroHp, heroMaxHp()*0.5));
+  renderAll(); saveState();
+}
+
+function recycleItem(id){
+  const idx = S.gear.findIndex(x=>x.id===id);
+  if (idx===-1) return;
+  const it = S.gear.splice(idx, 1)[0];
+  S.materials += it.matValue;
+  progressQuest("recycle", 1); if (S.weekly && !S.weekly.claimed) S.weekly.progress = Math.min(S.weekly.target, S.weekly.progress + 1);
+  renderAll(); saveState();
+}
+
+function recycleAllUnequipped(){
+  let gained = 0;
+  for (const it of S.gear) gained += it.matValue;
+  S.gear = [];
+  S.materials += gained;
+  if (gained > 0){ progressQuest("recycle", 3); if (S.weekly && !S.weekly.claimed) S.weekly.progress = Math.min(S.weekly.target, S.weekly.progress + 3); }
+  showToast("forge-msg", gained>0 ? `Recyclage terminé : +${gained} 🔨` : "Aucun objet à recycler.");
+  renderAll(); saveState();
+}
+
+function craftItem(type){
+  const cost = 15;
+  if (S.materials < cost){ showToast("forge-msg", "Pas assez de matériaux (15 🔨 requis)."); return; }
+  S.materials -= cost;
+  const item = createItem(type, S.stage + 1);
+  S.gear.push(item);
+  showToast("forge-msg", `Forgé : ${item.name} !`);
+  renderAll(); saveState();
+}
+
+function setCombatSub(tab){
+  ["main","sheet"].forEach(k=>{
+    document.getElementById("combat-sub-"+k).classList.toggle("hidden", k!==tab);
+    document.getElementById("combat-btn-"+k).classList.toggle("active", k===tab);
+  });
+  if (tab === "sheet") renderHeroSheet();
+}
+
+function setGearSub(tab){
+  ["inv","col","forge"].forEach(k=>{
+    document.getElementById("gear-sub-"+k).classList.toggle("hidden", k!==tab);
+    document.getElementById("sub-btn-"+k).classList.toggle("active", k===tab);
+  });
+}
+
+// Navigation Mode Farm / Prog & Vitesse
+const btnFarm = document.getElementById("btn-farm");
+const btnProg = document.getElementById("btn-prog");
+const btnSpeed = document.getElementById("btn-speed");
+function setFarm(v){ S.farmMode=v; btnFarm.classList.toggle("active",v); btnProg.classList.toggle("active",!v); saveState(); }
+function cycleSpeed(){ S.speedIdx=(S.speedIdx+1)%SPEEDS.length; btnSpeed.textContent="⚡ x"+SPEEDS[S.speedIdx].toFixed(1); }
+
+// Combat & Donjon
+let swordSwing=0, enemyRecoil=0, heroRecoil=0, last=performance.now(), atkAcc=0, enemyAtkAcc=0;
+let deathAnims = [], particles = [], spellVfx = [], enemyFlash = 0;
+
+function spawnDeathAnim(isBossOrDungeon, bi){
+  const w = canvas.clientWidth, h = canvas.clientHeight, floorY = h * 0.92;
+  const eKey = S.inDungeon ? "boss_1" : ((isBossOrDungeon ? "boss_" : "mob_") + bi);
+  const sz = S.inDungeon ? 150 : (isBossOrDungeon ? 136 : 112);
+  const ex = w * (S.inDungeon ? 0.58 : 0.61);
+  const ey = floorY - sz;
+  deathAnims.push({ eKey, x: ex, y: ey, sz, life: 1, maxLife: 0.48, dir: 1 });
+  const cx = ex + sz * 0.5, cy = ey + sz * 0.5;
+  const count = isBossOrDungeon ? 18 : 12;
+  for (let i = 0; i < count; i++){
+    const a = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+    const sp = 60 + Math.random() * 140;
+    particles.push({
+      x: cx, y: cy,
+      vx: Math.cos(a) * sp,
+      vy: Math.sin(a) * sp - 40,
+      r: 2.5 + Math.random() * 3.5,
+      color: i % 3 === 0 ? "#fef08a" : (i % 2 === 0 ? "#f87171" : "#f8fafc"),
+      life: 1
+    });
+  }
+}
+const canvas=document.getElementById("arena"), ctx=canvas.getContext("2d");
+function resize(){ const dpr=Math.min(devicePixelRatio||1,2); canvas.width=canvas.clientWidth*dpr; canvas.height=canvas.clientHeight*dpr; ctx.setTransform(dpr,0,0,dpr,0,0); }
+addEventListener("resize",resize); resize();
+
+function enterDungeon(){
+  if (S.inDungeon) return;
+  S.savedStage = S.stage; S.savedWave = S.wave;
+  S.inDungeon = true;
+  S.enemyMaxHp = Math.round(320 * Math.pow(1.42, S.dungeonFloor - 1));
+  S.enemyHp = S.enemyMaxHp;
+  S.bossTimer = 30;
+  S.heroHp = heroMaxHp();
+  document.getElementById("btn-dungeon-enter").classList.add("hidden");
+  document.getElementById("dungeon-active-row").classList.remove("hidden");
+  renderAll();
+}
+
+function exitDungeon(victory){
+  S.inDungeon = false;
+  document.getElementById("btn-dungeon-enter").classList.remove("hidden");
+  document.getElementById("dungeon-active-row").classList.add("hidden");
+  if (victory){
+    const gain = 15 * S.dungeonFloor;
+    S.astral += gain;
+    S.gems += 3;
+    S.dungeonFloor += 1;
+    progressQuest("dungeon", 1);
+    playTone(640, 0.2, "triangle", 0.08);
+    gainXp(Math.round(120 * Math.pow(1.25, S.dungeonFloor - 1)));
+    S.floats.push({txt:`DONJON VAINCU +${gain} 🌌`, color:"#c084fc", x:.5, y:.3, life:1.4});
+  } else {
+    S.floats.push({txt:"Échec du Donjon", color:"#fb7185", x:.5, y:.3, life:1.1});
+  }
+  S.stage = S.savedStage; S.wave = S.savedWave;
+  S.enemyMaxHp = Math.round(100*Math.pow(1.25,S.stage-1)*(S.wave===10?2.4:1));
+  S.enemyHp = S.enemyMaxHp;
+  S.bossTimer = 30;
+  renderAll(); saveState();
+}
+
+function gainXp(amount){
+  S.heroXp += amount;
+  let leveled = false;
+  while (S.heroXp >= S.heroXpMax){
+    S.heroXp -= S.heroXpMax;
+    S.heroLvl += 1;
+    S.heroXpMax = Math.round(100 * Math.pow(1.28, S.heroLvl - 1));
+    S.skillPts += 1;
+    leveled = true;
+  }
+  if (leveled){
+    S.heroHp = heroMaxHp();
+    S.floats.push({txt:`NIVEAU ${S.heroLvl} ! (+1 pt)`, color:"#38bdf8", x:.30, y:.24, life:1.5});
+  }
+}
+
+function onCampaignBossKill(){
+  S.skillPts += 1;
+  S.relic += 6 + S.stage*3;
+  S.gems += 2;
+  const pick = S.companions[S.stage % S.companions.length];
+  pick.unlocked = true; pick.lvl += 1; pick.dps += 4 + S.stage*2;
+}
+
+function hitEnemy(dmg, crit, labelOverride){
+  swordSwing = 1;
+  enemyFlash = 1;
+  const applyCrit = crit && !labelOverride;
+  let realDmg = Math.max(1, applyCrit ? Math.round(dmg * critDmgMult()) : dmg);
+  if (huntActive && huntShield > 0){ const ab = Math.min(huntShield, realDmg); huntShield -= ab; realDmg -= ab; S.floats.push({txt:`🛡️ -${ab}`, color:'#e879f9', x:.66, y:.28, life:.6}); if (huntShield <= 0) stopHunt(true); }
+  if (applyCrit){ S.records.bestCrit = Math.max(S.records.bestCrit||0, realDmg); chainLightningVfx.push({life:1}); const bonusChain = Math.round(heroMag()*0.45); S.enemyHp -= bonusChain; S.floats.push({txt:`⚡+${bonusChain}`, color:'#38bdf8', x:.72, y:.34, life:.65}); }
+  if (S.combo >= 10 && Math.random() < 0.08){ const coinRain = Math.round(12 * S.stage); S.gold += coinRain; S.floats.push({txt:`🪙+${coinRain}`, color:'#fde047', x:.5, y:.2, life:.8}); }
+  S.enemyHp -= realDmg;
+  dpsWindowDmg += realDmg;
+  
+  playTone(crit ? 520 : 280, 0.06, crit ? "sawtooth" : "triangle", crit ? 0.05 : 0.03);
+  if (crit) triggerShake();
+  S.floats.push({txt:(labelOverride||"") + (crit?"CRIT! ":"")+Math.round(realDmg),color:crit?"#fbbf24":"#f8fafc",x:.64,y:.38,life:.8});
+  if (S.enemyHp <= 0){
+    const prevBi = (S.stage - 1) % BIOMES.length;
+    const prevBoss = S.inDungeon || S.wave === 10;
+    spawnDeathAnim(prevBoss, prevBi);
+    if (S.inDungeon){
+      exitDungeon(true);
+      return;
+    }
+    const isBoss = S.wave === 10;
+    S.combo = (S.combo || 0) + 1;
+    const gMult = comboGoldMult() * (1 + sumAffix('gold')/100) * currentBiomeMod().gold;
+    S.gold += Math.round((isBoss ? 80*S.stage : 18*S.stage) * gMult);
+    S.relic += isBoss ? 8 : 1;
+    gainXp(isBoss ? Math.round(70 * Math.pow(1.2, S.stage - 1)) : Math.round(22 * Math.pow(1.18, S.stage - 1)));
+    if (isBoss) { onCampaignBossKill(); pushJournal('Boss', `${BIOMES[prevBi].race} Ét.${S.stage}`); checkAchievements(); progressQuest("boss", 1); triggerShake(); playTone(180, 0.22, "sawtooth", 0.07); }
+
+    if (!S.farmMode){
+      if (S.wave < 10) S.wave++;
+      else {
+        S.stage++;
+        S.wave = 1;
+        // Loot d'équipement tous les 5 étages !
+        if (S.stage % 5 === 0) addRandomGear(`Étage ${S.stage}`);
+        // Clé de coffre tous les 20 étages !
+        if (S.stage % 20 === 0){
+          S.chestKeys += 1;
+          S.floats.push({txt:"+1 🔑 Clé de Coffre !", color:"#38bdf8", x:.5, y:.2, life:1.5});
+        }
+      }
+    }
+    const isAnomaly = !S.inDungeon && S.wave < 10 && Math.random() < 0.04; S.enemyMaxHp = Math.round(100*Math.pow(1.25,S.stage-1)*(S.wave===10?2.4:(isAnomaly?2.2:1))); if (isAnomaly){ S.astral += 2; S.floats.push({txt:'✨ Élite Astral (+2 🌌)', color:'#c084fc', x:.64, y:.24, life:1.3}); }
+    S.enemyHp = S.enemyMaxHp;
+    S.bossTimer = 30;
+    renderAll(); saveState();
+  }
+}
+
+function enemyAttack(){
+  const mult = S.inDungeon ? 2.1 : (S.wave===10?1.8:1);
+  const lvl = S.inDungeon ? S.dungeonFloor * 2 : S.stage;
+  const raw = Math.max(2, (3 + lvl*2) * mult);
+  const auraRed = 1 - (S.drainAura || 0); S.drainAura = 0;
+  const dmg = Math.max(1, ((raw - heroDef()*(S.stance==='surv'?0.72:0.45)) / currentBiomeMod().def) * auraRed);
+  if (!S.inDungeon && S.retreatPct > 0 && S.heroHp > 0 && S.heroHp / heroMaxHp() <= S.retreatPct && !S.farmMode) setFarm(true);
+  
+  S.heroHp = Math.max(0, S.heroHp - dmg);
+  S.floats.push({txt:"-"+Math.round(dmg),color:"#fb7185",x:.30,y:.44,life:.75});
+  if (S.heroHp <= 0){
+    if (S.inDungeon){
+      exitDungeon(false);
+    } else {
+      S.combo = 0;
+      S.heroHp = Math.round(heroMaxHp()*0.6);
+      setFarm(true);
+    }
+  }
+}
+
+canvas.onclick = () => hitEnemy(heroAtk(), Math.random() < critChanceClick());
+
+function tick(now){
+  const rawDt = Math.min(.1,(now-last)/1000);
+  const dt = rawDt*SPEEDS[S.speedIdx];
+  last = now;
+  if (S.goldRushSec > 0) S.goldRushSec = Math.max(0, S.goldRushSec - rawDt);
+  if (activeEvent){
+    activeEvent.ttl -= rawDt;
+    if (activeEvent.ttl <= 0){ activeEvent = null; eventCooldown = 50; }
+    renderEventBar();
+  } else {
+    eventCooldown -= rawDt;
+    if (eventCooldown <= 0) rollWorldEvent();
+  }
+  swordSwing = Math.max(0, swordSwing - dt*5.5);
+  enemyRecoil = Math.max(0, enemyRecoil - dt*4.5);
+  enemyFlash = Math.max(0, enemyFlash - dt*7);
+  heroRecoil = Math.max(0, heroRecoil - dt*4.5);
+
+  // Compétences magiques automatiques
+  for (const sk of S.magicSkills){
+    if (sk.timer > 0) sk.timer = Math.max(0, sk.timer - dt);
+    else {
+      sk.timer = sk.cd;
+      if (sk.id === "heal"){
+        const heal = Math.round(heroMaxHp() * sk.healPct);
+        S.heroHp = Math.min(heroMaxHp(), S.heroHp + heal);
+        spellVfx.push({type:"heal", life:1});
+        playTone(580, 0.14, "sine", 0.05);
+        S.floats.push({txt:`+${heal} PV`, color:"#4ade80", x:.30, y:.34, life:.9});
+      } else {
+        const dmg = Math.round(heroMag() * sk.mult * (1 + (sk.lvl-1)*0.25));
+        spellVfx.push({type:sk.id, life:1});
+        playTone(sk.id==="meteor" ? 150 : 390, 0.16, "sawtooth", 0.06);
+        hitEnemy(dmg, true, sk.ico+" ");
+      }
+    }
+  }
+
+  const compDps = S.companions.reduce((a,c)=>a+(c.unlocked?c.dps:0),0);
+  const rate = atkSpeedRate();
+  atkAcc += dt*rate;
+  while (atkAcc >= 1){
+    atkAcc -= 1;
+    hitEnemy(heroAtk() + compDps, Math.random() < critChanceAuto());
+    const leech = sumAffix('leech');
+    if (leech > 0){ S.heroHp = Math.min(heroMaxHp(), S.heroHp + leech); S.drainAura = Math.min(0.35, (S.drainAura||0) + 0.07); }
+  }
+
+  enemyAtkAcc += dt*0.75;
+  while (enemyAtkAcc >= 1){ enemyAtkAcc -= 1; enemyAttack(); }
+
+  const isBoss = S.inDungeon || S.wave === 10;
+  const timerEl = document.getElementById("boss-timer");
+  if (isBoss){
+    timerEl.style.display = "inline-block";
+    S.bossTimer = Math.max(0, S.bossTimer - dt);
+    timerEl.textContent = S.bossTimer.toFixed(1)+"s";
+    if (S.bossTimer <= 0){
+      if (S.inDungeon) exitDungeon(false);
+      else { setFarm(true); S.wave = 9; S.bossTimer = 30; }
+    }
+  } else {
+    timerEl.style.display = "none";
+  }
+
+  dpsWindowSec += rawDt;
+  if (dpsWindowSec >= 1){
+    const curDps = dpsWindowDmg / dpsWindowSec;
+    const compDps = S.companions.reduce((a,c)=>a+(c.unlocked?c.dps:0),0);
+    const estDps = (heroAtk() + compDps) * (1 + critChanceAuto() * (critDmgMult() - 1)) * atkSpeedRate();
+    const shownDps = curDps > 0 ? curDps : estDps;
+    S.records.bestDps = Math.max(S.records.bestDps||0, Math.round(shownDps));
+    const ld = document.getElementById("live-dps");
+    if (ld) ld.textContent = (curDps > 0 ? "DPS: " : "DPS~") + fmt(shownDps);
+    const pp = document.getElementById("pity-pill");
+    if (pp) pp.textContent = "Pitié Lég: " + (S.pityLegend || 15);
+    dpsWindowDmg = 0; dpsWindowSec = 0;
+  }
+  if (huntActive){
+    huntSec -= rawDt;
+    const hb = document.getElementById("hunt-txt");
+    if (hb) hb.textContent = `⚡ Faille : ${Math.ceil(huntSec)}s • Bouclier ${fmt(huntShield)}`;
+    if (huntSec <= 0) stopHunt(false);
+  }
+  const vl = document.getElementById("vibe-line");
+  if (vl){
+    const ratio = S.enemyMaxHp > 0 ? S.enemyHp / S.enemyMaxHp : 1;
+    vl.textContent = huntActive ? "La Faille gronde, brise son bouclier !" : (ratio < 0.15 ? "Le gardien hésite… achève-le !" : (S.combo >= 10 ? `Combo x${S.combo} : l'arène s'embrase.` : "L'air est calme…"));
+  }
+  const bmEl = document.getElementById("biome-mod");
+  if (bmEl) bmEl.textContent = "Effet de zone : " + currentBiomeMod().text;
+  if (hordeActive){
+    hordeSec -= rawDt;
+    const hb = document.getElementById("horde-txt");
+    if (hb) hb.textContent = `🔥 Horde : ${Math.ceil(hordeSec)}s (${S.hordeKills} kills)`;
+    if (hordeSec <= 0) stopHorde(true);
+  }
+  const w=canvas.clientWidth, h=canvas.clientHeight, t=now/1000, bi=(S.stage-1)%BIOMES.length, floorY=h*.92;
+  if (S.ecoMode || document.hidden){
+    document.getElementById("c-gold").textContent = fmt(S.gold);
+    requestAnimationFrame(tick); return;
+  }
+  ctx.clearRect(0,0,w,h);
+  if (SPRITES.bg){
+    ctx.drawImage(SPRITES.bg,0,0,w,h);
+    if (S.inDungeon){
+      ctx.fillStyle = "rgba(88, 28, 135, 0.32)";
+      ctx.fillRect(0,0,w,h);
+    }
+  }
+
+  const comp = S.companions[0];
+  if (comp.unlocked && SPRITES.spirit){
+    ctx.drawImage(SPRITES.spirit, w*.06, floorY-90+Math.sin(t*4)*5, 52, 52);
+  }
+  const comp2 = S.companions[1];
+  if (comp2 && comp2.unlocked){
+    const wy = floorY - 122 + Math.cos(t*5)*6;
+    ctx.save();
+    ctx.fillStyle = "rgba(251,146,60,0.85)";
+    ctx.beginPath(); ctx.arc(w*.15, wy, 10, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = "#fef08a";
+    ctx.beginPath(); ctx.arc(w*.15, wy, 5, 0, Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+
+  const hx = w * 0.26;
+  const hy = floorY - 116;
+  ctx.save();
+  ctx.translate(hx + 57, hy + 57);
+  if (SPRITES.hero) ctx.drawImage(SPRITES.hero, -57, -57, 114, 114);
+  ctx.restore();
+
+    const eKey = S.inDungeon ? "boss_1" : ((isBoss?"boss_":"mob_") + bi);
+  const ex = w*(S.inDungeon?0.58:0.61);
+  const sz = S.inDungeon ? 150 : (isBoss ? 136 : 112);
+  const eyBase = floorY-sz+Math.sin(t*3)*2;
+  if (SPRITES[eKey]) {
+    ctx.save();
+    ctx.translate(ex + sz * 0.5, eyBase + sz * 0.5);
+    ctx.rotate(0);
+    ctx.drawImage(SPRITES[eKey], -sz * 0.5, -sz * 0.5, sz, sz);
+    ctx.restore();
+    if (enemyFlash > 0.05){
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      ctx.globalAlpha = enemyFlash * 0.45;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(ex + sz*0.18, eyBase + sz*0.15, sz*0.64, sz*0.7);
+      ctx.restore();
+    }
+  }
+
+  chainLightningVfx = chainLightningVfx.filter(cl => {
+    cl.life -= dt * 3.5;
+    ctx.save(); ctx.globalAlpha = Math.max(0, cl.life); ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(w*0.42, floorY-75); ctx.lineTo(w*0.56, floorY-95); ctx.lineTo(w*0.68, floorY-60); ctx.stroke();
+    ctx.restore(); return cl.life > 0;
+  });
+  // Effets visuels des sorts auto
+  spellVfx = spellVfx.filter(v => {
+    v.life -= dt * 2.4;
+    const p = Math.max(0, v.life);
+    ctx.save();
+    ctx.globalAlpha = p;
+    if (v.type === "heal"){
+      ctx.strokeStyle = "#4ade80";
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(w*0.30, floorY-58, 42 + (1-p)*18, 0, Math.PI*2); ctx.stroke();
+    } else if (v.type === "fireball"){
+      const fx = w*(0.32 + (1-p)*0.34);
+      ctx.fillStyle = "#fb923c";
+      ctx.beginPath(); ctx.arc(fx, floorY-62, 13, 0, Math.PI*2); ctx.fill();
+    } else if (v.type === "meteor"){
+      const mx = w*0.66 + (1-p)*20, my = (1-p)*floorY*0.7;
+      ctx.strokeStyle = "#c084fc"; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(mx-24, my-32); ctx.lineTo(mx, my); ctx.stroke();
+    }
+    ctx.restore();
+    return v.life > 0;
+  });
+
+  // Animations de mort (même en one-shot)
+  deathAnims = deathAnims.filter(d => {
+    d.life -= dt / d.maxLife;
+    const p = Math.max(0, d.life);
+    const scale = 0.65 + 0.35 * p;
+    ctx.save();
+    ctx.globalAlpha = p;
+    ctx.translate(d.x + d.sz * 0.5 + (1 - p) * 26, d.y + d.sz * 0.5 - (1 - p) * 28);
+    ctx.rotate((1 - p) * 0.55);
+    ctx.scale(scale, scale);
+    if (SPRITES[d.eKey]) ctx.drawImage(SPRITES[d.eKey], -d.sz * 0.5, -d.sz * 0.5, d.sz, d.sz);
+    ctx.restore();
+    return d.life > 0;
+  });
+
+  // Particules d'impact / mort
+  particles = particles.filter(pt => {
+    pt.life -= dt * 2.2;
+    pt.x += pt.vx * dt;
+    pt.y += pt.vy * dt;
+    pt.vy += 220 * dt;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, pt.life);
+    ctx.fillStyle = pt.color;
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    return pt.life > 0;
+  });
+
+  S.floats = S.floats.filter(f=>{
+    f.life-=dt*1.15; f.y-=dt*.12;
+    ctx.globalAlpha=Math.max(0,f.life); ctx.font="900 14px system-ui"; ctx.fillStyle=f.color; ctx.textAlign="center";
+    ctx.fillText(f.txt,w*f.x,h*f.y); ctx.globalAlpha=1; return f.life>0;
+  });
+
+  const banner = document.getElementById("stage-banner");
+  if (S.inDungeon){
+    banner.textContent = `🏰 DONJON • ÉTAGE ${S.dungeonFloor} • GROS BOSS`;
+    banner.classList.add("dungeon");
+    document.getElementById("enemy-name").textContent = `GARDIEN ÉTAGE ${S.dungeonFloor}`;
+  } else {
+    const biome = BIOMES[bi];
+    banner.textContent = `${biome.name} • ÉTAPE ${S.stage} • VAGUE ${S.stage}-${S.wave}${isBoss?" BOSS":""}`;
+    banner.classList.remove("dungeon");
+    document.getElementById("enemy-name").textContent = isBoss ? `${biome.race} • BOSS` : biome.race;
+  }
+
+  const hMax = heroMaxHp();
+  document.getElementById("hero-hp-fill").style.width = (hMax>0?Math.max(0,S.heroHp/hMax*100):0)+"%";
+  document.getElementById("hero-hp-text").textContent = `${Math.round(S.heroHp)} / ${Math.round(hMax)}`;
+  document.getElementById("hero-lvl").textContent = S.heroLvl;
+  document.getElementById("hero-xp-text").textContent = `${fmt(S.heroXp)} / ${fmt(S.heroXpMax)} XP`;
+  document.getElementById("hero-xp-fill").style.width = Math.min(100, (S.heroXp / Math.max(1, S.heroXpMax)) * 100) + "%";
+  document.getElementById("enemy-hp-fill").style.width = Math.max(0,S.enemyHp/S.enemyMaxHp*100)+"%";
+  document.getElementById("enemy-hp-text").textContent = `${Math.round(S.enemyHp)} / ${Math.round(S.enemyMaxHp)}`;
+
+  document.getElementById("c-gold").textContent = fmt(S.gold);
+  document.getElementById("c-relic").textContent = fmt(S.relic);
+  document.getElementById("c-astral").textContent = fmt(S.astral);
+  document.getElementById("c-mat").textContent = fmt(S.materials);
+  document.getElementById("c-keys").textContent = fmt(S.chestKeys);
+  document.getElementById("c-gems").textContent = fmt(S.gems);
+
+  // MAJ barre des skills auto
+  document.getElementById("skills-bar").innerHTML = S.magicSkills.map(sk=>{
+    const pct = Math.max(0, Math.min(100, (1 - sk.timer / Math.max(0.1, sk.cd)) * 100));
+    const cooling = sk.timer > 0.05;
+    return `
+    <div class="skill-slot ${!cooling?'ready':''}">
+      ${cooling ? `<div class="skill-cd-overlay" style="width:${100-pct}%"></div>` : ''}
+      <span>${sk.ico} ${sk.name}</span>
+      <div class="skill-cd-bar" style="width:${pct}%"></div>
+    </div>`;
+  }).join("");
+
+  requestAnimationFrame(tick);
+}
+
+function buyStat(k,m){
+  const st=S.stats[k], cost=st.cost*m;
+  if (S.gold<cost) return;
+  S.gold-=cost; st.lvl+=m; st.val+=(k==="hp"?25*m:(k==="spd"?1*m:5*m)); st.cost=Math.round(st.cost*Math.pow(1.15,m));
+  if (k==="hp") S.heroHp = heroMaxHp();
+  renderAll(); saveState();
+}
+function upgradeMagicSkill(i){
+  const sk = S.magicSkills[i];
+  const cost = 40 * sk.lvl;
+  if (S.gold < cost) return;
+  S.gold -= cost; sk.lvl++;
+  renderAll(); saveState();
+}
+function buyTree(k){
+  if (S.skillPts<=0) return;
+  S.skillPts--; S.tree[k]++; S.heroHp=heroMaxHp(); renderAll(); saveState();
+}
+function buyArt(i){
+  const a=S.artifacts[i];
+  if (S.relic<a.cost) return;
+  S.relic-=a.cost; a.lvl++; a.cost=Math.round(a.cost*1.38); S.heroHp=heroMaxHp(); renderAll(); saveState();
+}
+
+function calcPrestigeRelics(){
+  const base = S.stage * 5;
+  const mult = 1 + (S.artifacts[4].lvl * 0.20);
+  return Math.round(base * mult);
+}
+function calcResumeStage(){
+  const skipBonus = S.artifacts[5].lvl * 2;
+  if (skipBonus <= 0) return 1;
+  return Math.max(1, Math.min(S.stage - 1, Math.floor(S.stage * 0.33) + skipBonus));
+}
+function doPrestige(){
+  if (!prestigeArmed){ prestigeArmed = true; document.getElementById('btn-prestige').textContent = '⚠️ Confirmer Renaissance'; setTimeout(()=>{ prestigeArmed=false; const b=document.getElementById('btn-prestige'); if(b) b.textContent='⭐ Renaître maintenant'; },4000); return; }
+  prestigeArmed = false;
+  const obMult = S.overbossArmed ? 1.5 : 1; S.overbossArmed = false;
+  const gain = Math.round(calcPrestigeRelics() * obMult);
+  const resume = calcResumeStage();
+  S.relic += gain;
+  S.stage = resume;
+  S.wave = 1;
+  S.enemyMaxHp = Math.round(100*Math.pow(1.25,S.stage-1));
+  S.enemyHp = S.enemyMaxHp;
+  S.heroHp = heroMaxHp();
+  renderAll(); saveState();
+}
+
+const DUNGEON_SHOP = [
+  { name:"Bénédiction ATQ (+15% ATQ perm.)", cost:25, buy:()=>{ S.dungeonBuffs.atkPct+=15; } },
+  { name:"Vitalité Astrale (+15% PV perm.)", cost:25, buy:()=>{ S.dungeonBuffs.hpPct+=15; S.heroHp=heroMaxHp(); } },
+  { name:"Pack Forge (+25 🔨)", cost:15, buy:()=>{ S.materials+=25; } },
+  { name:"Reliques Astrales (+20 🏺)", cost:20, buy:()=>{ S.relic+=20; } }
+];
+function buyDungeonShop(i){
+  const it = DUNGEON_SHOP[i];
+  if (S.astral < it.cost){ showToast("dungeon-shop-msg", "Pas assez de 🌌."); return; }
+  S.astral -= it.cost; it.buy();
+  showToast("dungeon-shop-msg", "Acheté : " + it.name);
+  renderAll(); saveState();
+}
+
+const CHEST_SHOP = [
+  { name:"Coffre d'Armes (1 ⚔️)", type:"weapon", cost:1 },
+  { name:"Coffre d'Armures (1 🛡️)", type:"armor", cost:1 },
+  { name:"Coffre de Bagues (1 💍)", type:"ring", cost:1 }
+];
+function buyChest(type, cost){
+  if (S.chestKeys < cost){ showToast("shop-msg", "Pas assez de clés (🔑 gagne 1 clé tous les 20 étages)."); return; }
+  S.chestKeys -= cost;
+  const item = createItem(type, S.stage + 2);
+  S.gear.push(item);
+  showToast("shop-msg", `Coffre ouvert : ${item.name} ajouté à la collection !`);
+  renderAll(); saveState();
+}
+
+function renderHeroSheet(){
+  const sheetRows = document.getElementById("hero-sheet-rows");
+  const sheetProbs = document.getElementById("hero-sheet-probs");
+  if (!sheetRows || !sheetProbs) return;
+
+  const compDps = S.companions.reduce((a,c)=>a+(c.unlocked?c.dps:0),0);
+  const synActive = S.companions[0]?.unlocked && S.companions[1]?.unlocked;
+  const avgDmgPerHit = (heroAtk() + compDps) * (1 + critChanceAuto() * (critDmgMult() - 1));
+  const estDps = avgDmgPerHit * atkSpeedRate();
+
+  sheetRows.innerHTML = [
+    ["👑 Titre", heroTitle()],
+    ["🏅 Niveau du Héros", `Nv.${S.heroLvl} (${fmt(S.heroXp)} / ${fmt(S.heroXpMax)} XP)`],
+    ["⚔️ Attaque (ATQ)", fmt(heroAtk())],
+    ["❤️ PV Max", fmt(heroMaxHp())],
+    ["🛡️ Défense (DEF)", fmt(heroDef())],
+    ["🔮 Magie (MAG)", fmt(heroMag())],
+    ["⚡ Vitesse d'attaque", `${atkSpeedRate().toFixed(2)} coups/s`],
+    ["🤝 DPS Compagnons", `+${fmt(compDps)} / coup`],
+    ["📈 DPS Estimé (auto)", `${fmt(estDps)} / s`],
+    ["✨ Synergie Duo", synActive ? "Active (+12% ATQ & MAG)" : "Inactive"]
+  ].map(([k,v]) => `<div class="row"><span>${k}</span><strong>${v}</strong></div>`).join("");
+
+  const wCol = Math.floor((S.collection.weapon||0)/10)*15;
+  const aCol = Math.floor((S.collection.armor||0)/10)*15;
+  const rCol = Math.floor((S.collection.ring||0)/10)*15;
+
+  sheetProbs.innerHTML = [
+    ["💥 Chance Crit (Auto)", `${Math.round(critChanceAuto()*100)}%`],
+    ["🖱️ Chance Crit (Clic)", `${Math.round(critChanceClick()*100)}%`],
+    ["🔥 Dégâts Critiques", `x${critDmgMult().toFixed(2)}`],
+    ["🏺 Bonus Reliques (Calice)", `+${S.artifacts[4].lvl*20}%`],
+    ["⏳ Reprise Renaissance", `Étape ${calcResumeStage()}`],
+    ["🌌 Bonus Donjon ATQ / PV", `+${S.dungeonBuffs.atkPct}% / +${S.dungeonBuffs.hpPct}%`],
+    ["📚 Collection (Épées/Arm./Bag.)", `+${wCol}% / +${aCol}% / +${rCol}%`],
+    ["🎲 Rareté Drop (Commun/Rare/Ép./Lég.)", "55% / 28% / 13% / 4%"]
+  ].map(([k,v]) => `<div class="row"><span>${k}</span><strong style="color:var(--gold-bright)">${v}</strong></div>`).join("");
+  const ach = S.achievements || {};
+  document.getElementById("hero-sheet-ach").innerHTML = [
+    ["👑 100 Boss (+5% stats)", ach.boss100 ? "✅ Débloqué" : `Reliques ${S.relic}`],
+    ["✨ 10 Légendaires (+5% stats)", ach.leg10 ? "✅ Débloqué" : `${ach.legendCount||0}/10`],
+    ["🏔️ Étape 50 (+8% stats)", ach.stage50 ? "✅ Débloqué" : `Ét.${S.stage}/50`]
+  ].map(([k,v]) => `<div class="row"><span>${k}</span><strong>${v}</strong></div>`).join("");
+  S.records.maxDungeon = Math.max(S.records.maxDungeon||1, S.dungeonFloor||1);
+  const recEl = document.getElementById("hero-sheet-records");
+  if (recEl) recEl.innerHTML = [
+    ["⚡ Meilleur DPS", fmt(S.records.bestDps||0)],
+    ["💥 Plus gros Crit", fmt(S.records.bestCrit||0)],
+    ["🏰 Donjon Max", "Étage " + (S.records.maxDungeon||1)]
+  ].map(([k,v]) => `<div class="row"><span>${k}</span><strong style="color:var(--gold-bright)">${v}</strong></div>`).join("");
+  document.getElementById("hero-sheet-log").innerHTML = (S.journal && S.journal.length)
+    ? S.journal.map(j => `<div class="journal-item"><span><strong>${j.tag}</strong> • ${j.msg}</span><span style="color:var(--muted)">${j.time}</span></div>`).join("")
+    : `<div class="journal-item"><span style="color:var(--muted)">Aucun événement récent.</span></div>`;
+}
+
+function formatItemDelta(g){
+  const cur = S.equipped[g.type];
+  if (!cur) return ' <span class="cmp-tag">(Nouveau)</span>';
+  const d = g.type==='weapon' ? (g.atk - cur.atk) : g.type==='armor' ? (g.hp - cur.hp) : (g.mag - cur.mag);
+  const stat = g.type==='weapon' ? 'ATQ' : g.type==='armor' ? 'PV' : 'MAG';
+  return ` <span class="cmp-tag" style="color:${d>=0?'#4ade80':'#fb7185'}">${d>=0?'+':''}${d} ${stat}</span>`;
+}
+
+function renderAll(){
+  document.getElementById("stats-rows").innerHTML = Object.entries(S.stats).map(([k,st])=>`
+    <div class="row">
+      <div><strong>${st.ico} ${st.label} : Nv.${st.lvl}</strong><br><span style="color:var(--muted)">Total: ${k==='atk'?heroAtk():k==='hp'?heroMaxHp():k==='def'?heroDef():k==='mag'?heroMag():st.val}</span></div>
+      <div style="display:flex;gap:4px;">
+        <button class="btn-sm" onclick="buyStat('${k}',1)">+1</button>
+        <button class="btn-sm" onclick="buyStat('${k}',10)">+10</button>
+        <button class="btn" onclick="buyStat('${k}',1)">🪙 ${fmt(st.cost)}</button>
+      </div>
+    </div>`).join("");
+
+  document.getElementById("magic-skills-rows").innerHTML = S.magicSkills.map((sk,i)=>`
+    <div class="row">
+      <div><strong>${sk.ico} ${sk.name} (Nv.${sk.lvl})</strong><br><span style="color:var(--muted)">Auto toutes les ${sk.cd}s</span></div>
+      <button class="btn" onclick="upgradeMagicSkill(${i})">🪙 ${40*sk.lvl}</button>
+    </div>`).join("");
+
+  document.getElementById("skill-pts").textContent = S.skillPts;
+  document.getElementById("tree-rows").innerHTML = [
+    ["fury","🔥 Fureur (+8 ATQ)"], ["iron","🛡️ Peau de Fer (+30 PV)"], ["crit","💥 Précision (+5% Crit)"]
+  ].map(([k,lbl])=>`<div class="row"><span>${lbl} (Nv.${S.tree[k]})</span><button class="btn" onclick="buyTree('${k}')">Débloquer</button></div>`).join("");
+
+  // Équipement actuel (3 slots)
+  const slotMeta = [
+    ["weapon","⚔️ Arme", it => `+${it.atk} ATQ`],
+    ["armor","🛡️ Armure", it => `+${it.def} DEF / +${it.hp} PV`],
+    ["ring","💍 Bague", it => `+${it.mag} MAG`]
+  ];
+  document.getElementById("equipped-slots").innerHTML = slotMeta.map(([k,lbl,fn])=>{
+    const it = S.equipped[k];
+    return `<div class="slot-card"><span>${lbl}</span>${it?`<strong class="${it.rarityCls}">${it.rarityName}</strong><span style="color:var(--muted)">${fn(it)}</span>`:`<strong>Vide</strong><span style="color:var(--muted)">—</span>`}</div>`;
+  }).join("");
+
+  const rOrder = {legend:4,epic:3,rare:2,common:1};
+  const filteredGear = S.gear.filter(g => {
+    if (gearFilter !== 'up') return true;
+    const cur = S.equipped[g.type];
+    if (!cur) return true;
+    const d = g.type==='weapon' ? (g.atk - cur.atk) : g.type==='armor' ? (g.hp - cur.hp) : (g.mag - cur.mag);
+    return d > 0;
+  }).sort((a,b) => gearFilter==='rarity' ? ((rOrder[b.rarity]||0)-(rOrder[a.rarity]||0)) : 0);
+  const sb = getSetInfo();
+  const sbEl = document.getElementById("set-bonus-banner");
+  if (sbEl) sbEl.textContent = sb.count >= 2 ? `✨ Set ${sb.name} (${sb.count}/3) : ${sb.count>=3?'+15% ATQ & sorts':'+7% ATQ & +10% MAG'}` : 'Set actif : Aucun (2/3 ou 3/3 pièces)';
+  document.getElementById("gear-rows").innerHTML = filteredGear.length
+    ? filteredGear.map(g=>`
+      <div class="row">
+        <div>
+          <strong class="${g.rarityCls}">${g.name}</strong>${formatItemDelta(g)}<br>
+          <span style="color:var(--muted)">${g.type==='weapon'?`+${g.atk} ATQ`:g.type==='armor'?`+${g.def} DEF • +${g.hp} PV`:`+${g.mag} MAG`}</span>
+          ${g.affix ? `<br><span class="affix-tag">✨ ${g.affix.label} +${g.affix.val}</span>` : ''}
+        </div>
+        <div style="display:flex;gap:4px;">
+          <button class="lock-btn ${g.locked?'locked':''}" onclick="toggleLockGear(${g.id})" title="Verrouiller">${g.locked?'🔒':'🔓'}</button>
+          <button class="btn" onclick="equipItem(${g.id})">Équiper</button>
+          <button class="btn-red" ${g.locked?'disabled style="opacity:.4"':''} onclick="recycleItem(${g.id})">♻️ +${g.matValue}</button>
+        </div>
+      </div>`).join("")
+    : `<div class="row"><span style="color:var(--muted)">Gagne un objet tous les 5 étages ou forge-le.</span></div>`;
+
+  // Collection
+  const colMeta = [["weapon","⚔️ Épées","ATQ"],["armor","🛡️ Armures","DEF/PV"],["ring","💍 Bagues","MAG"]];
+  document.getElementById("collection-rows").innerHTML = colMeta.map(([k,lbl,stat])=>{
+    const cnt = S.collection[k]||0;
+    const tier = Math.floor(cnt/10);
+    const pct = (cnt%10)*10;
+    return `<div class="row" style="display:block;">
+      <div style="display:flex;justify-content:space-between;"><strong>${lbl} : ${cnt}</strong><span style="color:var(--gold-bright);">+${tier*15}% ${stat}</span></div>
+      <div class="progress-bar"><div style="width:${pct}%"></div></div>
+      <span style="font-size:9.5px;color:var(--muted);">Palier suivant : ${cnt%10} / 10</span>
+    </div>`;
+  }).join("");
+
+  // Forge
+  document.getElementById("forge-mat-count").textContent = fmt(S.materials);
+  document.getElementById("forge-rows").innerHTML = [
+    ["weapon","⚔️ Forger une Arme"], ["armor","🛡️ Forger une Armure"], ["ring","💍 Forger une Bague"]
+  ].map(([k,lbl])=>`<div class="row"><span>${lbl}</span><button class="btn" onclick="craftItem('${k}')">🔨 15</button></div>`).join("") +
+  [
+    ["weapon","Reforger Arme"], ["armor","Reforger Armure"], ["ring","Reforger Bague"]
+  ].map(([k,lbl])=>`<div class="row"><span>✨ ${lbl} équipée</span><button class="btn-sm" onclick="reforgeEquipped('${k}')">💎 3</button></div>`).join("");
+
+  // Compagnons
+  const synActive = S.companions[0]?.unlocked && S.companions[1]?.unlocked;
+  document.getElementById("comp-rows").innerHTML =
+    `<div class="row"><span style="color:var(--gold-bright);">✨ Synergie Duo : ${synActive ? "Active (+12% ATQ & MAG)" : "Débloque les 2 compagnons (+12% ATQ & MAG)"}</span></div>` +
+    S.companions.map(c=>`
+    <div class="row"><span>${c.name} (${c.unlocked?"Actif • Nv."+c.lvl:"Verrouillé"})</span><strong>+${c.dps} DPS</strong></div>`).join("");
+  ensureDailyQuests();
+  document.getElementById("quests-rows").innerHTML = S.quests.map((q,i)=>{
+    const done = q.progress >= q.target;
+    const rew = [q.rewardKey ? `+${q.rewardKey} 🔑` : "", q.rewardGems ? `+${q.rewardGems} 💎` : ""].filter(Boolean).join(" ");
+    return `<div class="row">
+      <div><strong>${q.label}</strong> (${q.progress}/${q.target})<br><span style="color:var(--muted)">Récompense : ${rew}</span></div>
+      ${q.claimed ? `<span style="color:#94a3b8;font-size:10px;">Récupéré</span>` : `<button class="btn" ${done?"":"disabled style='opacity:.45'"} onclick="claimQuest(${i})">Valider</button>`}
+    </div>`;
+  }).join("");
+
+  // Artefacts
+  document.getElementById("art-relic").textContent = fmt(S.relic);
+  document.getElementById("art-rows").innerHTML = S.artifacts.map((a,i)=>`
+    <div class="row"><div><strong>${a.ico} ${a.name} (Nv.${a.lvl})</strong><br><span style="color:var(--muted)">${a.desc}</span></div><button class="btn" onclick="buyArt(${i})">🏺 ${a.cost}</button></div>`).join("");
+
+  // Donjon
+  document.getElementById("d-floor").textContent = S.dungeonFloor;
+  document.getElementById("d-floor2").textContent = S.dungeonFloor;
+  document.getElementById("d-reward").textContent = 15 * S.dungeonFloor;
+  document.getElementById("d-astral").textContent = fmt(S.astral);
+  const dAsc = document.getElementById("d-asc-pct"); if (dAsc) dAsc.textContent = S.dungeonAscensionPct || 0;
+  document.getElementById("dungeon-shop-rows").innerHTML = DUNGEON_SHOP.map((it,i)=>`
+    <div class="row"><span>${it.name}</span><button class="btn" onclick="buyDungeonShop(${i})">🌌 ${it.cost}</button></div>`).join("");
+
+  // Renaissance
+  document.getElementById("p-relic-gain").textContent = fmt(calcPrestigeRelics());
+  document.getElementById("p-resume-stage").textContent = calcResumeStage();
+
+  renderHeroSheet();
+
+  // Boutique (Coffres)
+  document.getElementById("s-keys").textContent = fmt(S.chestKeys);
+  const stTxt = document.getElementById("login-streak-txt"); if (stTxt) stTxt.textContent = `Jour ${S.loginStreak||0}/7 • ${S.lastLoginDay===new Date().toISOString().slice(0,10)?'Réclamé':'Disponible'}`;
+  const svTxt = document.getElementById("save-status-txt"); if (svTxt) svTxt.textContent = `Dernière sauvegarde : ${S.lastSaveLabel||'Auto'}`;
+  document.getElementById("shop-rows").innerHTML = CHEST_SHOP.map(it=>`
+    <div class="row"><span>${it.name}</span><button class="btn" onclick="buyChest('${it.type}',${it.cost})">🔑 ${it.cost}</button></div>`).join("");
+  const hasClaimableQuest = S.quests.some(q => !q.claimed && q.progress >= q.target);
+  const combatBtn = document.querySelector('nav.bottom-nav button[data-tab="combat"]');
+  const shopBtn = document.querySelector('nav.bottom-nav button[data-tab="shop"]');
+  if (combatBtn) combatBtn.innerHTML = `⚔️ Stats${hasClaimableQuest ? '<span class="nav-dot"></span>' : ''}`;
+  if (shopBtn) shopBtn.innerHTML = `🛒 Shop${S.chestKeys > 0 ? '<span class="nav-dot"></span>' : ''}`;
+}
+
+document.querySelectorAll("nav.bottom-nav button").forEach(b=>b.onclick=()=>{
+  const t=b.dataset.tab;
+  document.querySelectorAll("nav.bottom-nav button").forEach(x=>x.classList.toggle("active",x===b));
+  ["combat","tree","gear","comp","art","dungeon","prestige","shop"].forEach(id=>document.getElementById("tab-"+id).classList.toggle("hidden",id!==t));
+});
+
+setInterval(saveState, 5000);
+document.getElementById("btn-mute").textContent = S.muted ? "🔇" : "🔊";
+document.getElementById("btn-eco")?.classList.toggle("active", !!S.ecoMode);
+applyOfflineGains();
+renderAll(); requestAnimationFrame(tick);
+</script>
+</body>
+</html>
